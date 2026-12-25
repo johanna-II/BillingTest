@@ -1,4 +1,4 @@
-FROM python:3.15.0-slim
+FROM python:3.15.3-slim
 
 # Create non-root user for security
 # Note: Using a non-root user prevents potential container breakout attacks
@@ -19,7 +19,7 @@ RUN apt-get update && \
 WORKDIR /app
 
 # Install Poetry
-ENV POETRY_VERSION=2.2.1
+ENV POETRY_VERSION=2.5.3
 ENV POETRY_HOME=/opt/poetry
 ENV POETRY_VENV=/opt/poetry-venv
 ENV POETRY_CACHE_DIR=/opt/.cache

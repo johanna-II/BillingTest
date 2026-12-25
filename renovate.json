@@ -25,6 +25,27 @@
   },
   "packageRules": [
     {
+      "description": "Keep TypeScript on ~6.0.x until typescript-eslint supports >=6.1",
+      "matchDatasources": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "typescript"
+      ],
+      "allowedVersions": "<6.1.0"
+    },
+    {
+      "description": "Keep CI workflows and mock server Dockerfile on Python 3.12",
+      "matchFileNames": [
+        ".github/workflows/**",
+        "Dockerfile.mock"
+      ],
+      "matchPackageNames": [
+        "python"
+      ],
+      "allowedVersions": "3.12.x"
+    },
+    {
       "matchUpdateTypes": [
         "major"
       ],
@@ -38,48 +59,27 @@
         "minor",
         "patch"
       ],
-      "automerge": true,
-      "automergeType": "pr",
+      "automerge": false,
       "labels": [
         "minor-update"
       ]
     },
     {
-      "groupName": "pytest packages",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "groupName": "github-actions",
       "schedule": [
         "before 3am on Monday"
-      ],
-      "matchPackageNames": [
-        "/^pytest/"
       ]
     },
     {
-      "groupName": "linting tools",
+      "matchDatasources": [
+        "pypi"
+      ],
+      "groupName": "python dependencies",
       "schedule": [
         "before 3am on Monday"
-      ],
-      "matchPackageNames": [
-        "/^mypy/",
-        "/^ruff/",
-        "/^black/"
-      ]
-    },
-    {
-      "groupName": "OpenTelemetry packages",
-      "schedule": [
-        "before 3am on Monday"
-      ],
-      "matchPackageNames": [
-        "/^opentelemetry/"
-      ]
-    },
-    {
-      "groupName": "Flask packages",
-      "schedule": [
-        "before 3am on Monday"
-      ],
-      "matchPackageNames": [
-        "/^flask/"
       ]
     },
     {
@@ -92,7 +92,9 @@
       ]
     }
   ],
-  "prConcurrentLimit": 5,
+  "prConcurrentLimit": 2,
+  "prHourlyLimit": 1,
+  "rebaseWhen": "conflicted",
   "prCreation": "immediate",
   "rangeStrategy": "auto",
   "labels": [
