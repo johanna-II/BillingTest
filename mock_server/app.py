@@ -100,7 +100,7 @@ CORS(  # NOSONAR python:S5122
 cache = Cache(
     app,
     config={
-        "CACHE_TYPE": "simple",
+        "CACHE_TYPE": "SimpleCache",
         "CACHE_DEFAULT_TIMEOUT": 300,  # 5 minute cache
         "CACHE_THRESHOLD": 1000,  # Cache up to 1000 items
     },

@@ -261,6 +261,7 @@ const CONFIG = {
   CORS: {
     ALLOWED_ORIGINS: [
       'http://localhost:3000',
+      'http://127.0.0.1:3000',
       'http://localhost:5173',
       'https://billingtest.pages.dev',
     ] as const,
@@ -309,11 +310,11 @@ const isValidEnum = <T extends Record<string, string>>(
   return typeof value === 'string' && Object.values(enumObj).includes(value)
 }
 
-const assertValidEnum = <T extends Record<string, string>>(
+function assertValidEnum<T extends Record<string, string>>(
   enumObj: T,
   value: unknown,
   fieldName: string
-): asserts value is T[keyof T] => {
+): asserts value is T[keyof T] {
   if (!isValidEnum(enumObj, value)) {
     const validValues = Object.values(enumObj).join(', ')
     throw new ValidationError(
@@ -326,10 +327,10 @@ const assertValidEnum = <T extends Record<string, string>>(
  * Assert value is a non-negative number (>= 0)
  * Allows 0 for valid use cases like 0% discount or 0 fixed amount
  */
-const assertNonNegativeNumber = (
+function assertNonNegativeNumber(
   value: unknown,
   fieldName: string
-): asserts value is number => {
+): asserts value is number {
   if (value === undefined || value === null) {
     throw new ValidationError(`Missing required field: ${fieldName} must be provided.`)
   }
@@ -406,7 +407,7 @@ const formatValue = (value: unknown): string => {
 // Response Helpers - Type Safe
 // ============================================================================
 
-const createSuccessResponse = <T extends Record<string, unknown>>(
+const createSuccessResponse = <T extends object>(
   data: T
 ): SuccessResponse<T> => ({
   header: {

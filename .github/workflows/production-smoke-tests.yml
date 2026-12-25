@@ -86,7 +86,7 @@ jobs:
 
           if [[ $status -eq 200 ]]; then
             echo "✅ Calculate billing passed"
-            echo "$body" | jq '.header, .totalAmount'
+            echo "$body" | jq '.header, .data.totalAmount'
             echo "result=success" >> $GITHUB_OUTPUT
           else
             echo "❌ Calculate billing failed (HTTP $status)"
@@ -147,7 +147,7 @@ jobs:
 
           if [[ $status -eq 200 ]]; then
             echo "✅ Payment processing passed"
-            echo "$body" | jq '.header, .paymentId'
+            echo "$body" | jq '.header, .data.paymentId'
             echo "result=success" >> $GITHUB_OUTPUT
           else
             echo "❌ Payment processing failed (HTTP $status)"

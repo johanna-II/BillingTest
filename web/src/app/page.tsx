@@ -55,6 +55,7 @@ export default function HomePage() {
     const scenarioId = params.get('scenario')
     const run = params.get('run')
     if (scenarioId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from the URL on mount
       loadScenario(scenarioId)
     } else if (run) {
       const input = decodeRun(run)

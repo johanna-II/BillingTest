@@ -7,11 +7,15 @@ runs:
     - name: 🧹 Cleanup Backend Process
       shell: bash
       run: |
+        if [ ! -z "$FRONTEND_PID" ]; then
+          kill $FRONTEND_PID 2>/dev/null || true
+        fi
         if [ ! -z "$BACKEND_PID" ]; then
           echo "Stopping backend process: $BACKEND_PID"
           kill $BACKEND_PID 2>/dev/null || true
           sleep 1
         fi
-        # Fallback: kill any remaining wrangler processes
+        # Fallback: kill any remaining wrangler / serve processes
         pkill -f "wrangler" || true
+        pkill -f "serve out" || true
         pkill -f "npm run dev" || true

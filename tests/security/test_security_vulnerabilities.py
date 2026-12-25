@@ -7,7 +7,7 @@ import uuid
 import pytest
 
 from libs.exceptions import APIRequestException
-from libs.http_client import BillingAPIClient
+from libs.http_client import BillingAPIClient, RetryConfig
 
 
 class TestSecurityVulnerabilities:
@@ -130,7 +130,7 @@ class TestSecurityVulnerabilities:
                 ), f"Expected status codes {expected_codes}, got {e.status_code} for headers: {headers}"
 
     @pytest.mark.security
-    def test_rate_limiting(self, api_client, test_uuid) -> None:
+    def test_rate_limiting(self, mock_server_url, test_uuid) -> None:
         """Test that rate limiting is in place.
 
         Mock server has rate limit of 500 requests per second by default.
@@ -138,6 +138,11 @@ class TestSecurityVulnerabilities:
         """
         import os
         import time
+
+        # Disable HTTP-level 429 retries so rate-limit responses are observed immediately
+        api_client = BillingAPIClient(
+            mock_server_url, retry_config=RetryConfig(total=0)
+        )
 
         # Get the current rate limit (default 500)
         rate_limit = int(os.environ.get("MOCK_SERVER_RATE_LIMIT", "500"))

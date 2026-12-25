@@ -8,14 +8,14 @@ runs:
       shell: bash
       working-directory: workers/billing-api
       run: |
-        npm run dev > backend.log 2>&1 &
+        npx wrangler dev --ip 127.0.0.1 --port 8787 --env="" > backend.log 2>&1 &
         BACKEND_PID=$!
         echo "BACKEND_PID=$BACKEND_PID" >> $GITHUB_ENV
         echo "Backend started with PID: $BACKEND_PID"
 
         # Wait for backend to become healthy (30s timeout)
         for i in {1..30}; do
-          if curl -f http://localhost:8787/health 2>/dev/null; then
+          if curl -sf http://127.0.0.1:8787/health > /dev/null 2>&1; then
             echo "✅ Backend is healthy"
             break
           fi

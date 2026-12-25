@@ -105,11 +105,12 @@ class MeteringAggregator:
 
         # Default timestamp if none exists
         default_time = datetime.now()
+        total = Decimal(sum(volumes, Decimal("0")))
 
         return AggregatedMetrics(
-            total_volume=sum(volumes),
+            total_volume=total,
             record_count=len(volumes),
-            avg_volume=sum(volumes) / len(volumes) if volumes else Decimal("0"),
+            avg_volume=total / len(volumes) if volumes else Decimal("0"),
             max_volume=max(volumes) if volumes else Decimal("0"),
             min_volume=min(volumes) if volumes else Decimal("0"),
             start_time=min(timestamps) if timestamps else default_time,

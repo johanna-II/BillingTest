@@ -61,7 +61,6 @@ const BillingInputForm: React.FC<BillingInputFormProps> = ({ onStaleChange }) =>
       // Update form state to match loaded history entry
       // Note: Data comes from trusted sources (BillingContext/HistoryStore)
       // Type assertions are safe because data is validated before entering context
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setTargetDate(billingInput.targetDate) // Already a Date object
       setUuid(billingInput.uuid ?? BILLING_FORM_DEFAULTS.UUID)
       setBillingGroupId(billingInput.billingGroupId ?? BILLING_FORM_DEFAULTS.BILLING_GROUP_ID)

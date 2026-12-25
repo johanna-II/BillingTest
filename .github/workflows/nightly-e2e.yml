@@ -17,6 +17,7 @@ jobs:
   e2e-tests:
     name: Cypress E2E Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     strategy:
       fail-fast: false
@@ -49,20 +50,39 @@ jobs:
       - name: 🚀 Start Backend (Cloudflare Workers)
         uses: ./.github/actions/start-backend
 
+      - name: 🏗️ Build and Start Frontend
+        working-directory: web
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8787
+        run: |
+          npm run build
+          npx --yes serve out -l 3000 > frontend.log 2>&1 &
+          echo "FRONTEND_PID=$!" >> $GITHUB_ENV
+          for i in {1..30}; do
+            if curl -sf http://127.0.0.1:3000 > /dev/null 2>&1; then
+              echo "✅ Frontend is ready on :3000"
+              break
+            fi
+            if [ $i -eq 30 ]; then
+              echo "❌ Frontend failed to start"
+              cat frontend.log
+              exit 1
+            fi
+            sleep 1
+          done
+
       - name: 🎭 Run Cypress E2E Tests (Regression + PR Tests)
         uses: cypress-io/github-action@c254d081e311085ba6cd6eebc0f294f253574752
         with:
           working-directory: web
-          start: npm run dev
-          wait-on: 'http://localhost:3000'
-          wait-on-timeout: 120
+          install: false
           browser: ${{ matrix.browser }}
           # Run all tests including PR-generated ones
           spec: ${{ github.event.inputs.spec || 'cypress/e2e/**/*.cy.ts' }}
-          config: video=true,screenshotOnRunFailure=true
+          config: baseUrl=http://127.0.0.1:3000,video=true,screenshotOnRunFailure=true
         env:
-          CYPRESS_BASE_URL: http://localhost:3000
-          NEXT_PUBLIC_API_URL: http://localhost:8787
+          CYPRESS_BASE_URL: http://127.0.0.1:3000
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8787
 
       - name: 📊 Upload Cypress Screenshots
         uses: actions/upload-artifact@v7.0.1

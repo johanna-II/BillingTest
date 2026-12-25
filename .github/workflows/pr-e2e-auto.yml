@@ -139,16 +139,36 @@ jobs:
       - name: 🚀 Start Backend
         uses: ./.github/actions/start-backend
 
+      - name: 🏗️ Build and Start Frontend
+        working-directory: web
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8787
+        run: |
+          npm run build
+          npx --yes serve out -l 3000 > frontend.log 2>&1 &
+          echo "FRONTEND_PID=$!" >> $GITHUB_ENV
+          for i in {1..30}; do
+            if curl -sf http://127.0.0.1:3000 > /dev/null 2>&1; then
+              echo "✅ Frontend is ready on :3000"
+              break
+            fi
+            if [ $i -eq 30 ]; then
+              cat frontend.log
+              exit 1
+            fi
+            sleep 1
+          done
+
       - name: 🎭 Run new E2E tests
         uses: cypress-io/github-action@c254d081e311085ba6cd6eebc0f294f253574752
         with:
           working-directory: web
-          start: npm run dev
-          wait-on: 'http://localhost:3000'
-          wait-on-timeout: 120
+          install: false
           spec: cypress/e2e/pr-generated/pr-${{ github.event.pull_request.number }}.cy.ts
+          config: baseUrl=http://127.0.0.1:3000
         env:
-          NEXT_PUBLIC_API_URL: http://localhost:8787
+          CYPRESS_BASE_URL: http://127.0.0.1:3000
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8787
 
       - name: 📊 Upload test results
         uses: actions/upload-artifact@v7.0.1
@@ -302,7 +322,9 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            web/package-lock.json
+            workers/billing-api/package-lock.json
 
       - name: 📥 Install dependencies
         run: |
@@ -312,18 +334,38 @@ jobs:
       - name: 🚀 Start Backend
         uses: ./.github/actions/start-backend
 
+      - name: 🏗️ Build and Start Frontend
+        working-directory: web
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8787
+        run: |
+          npm run build
+          npx --yes serve out -l 3000 > frontend.log 2>&1 &
+          echo "FRONTEND_PID=$!" >> $GITHUB_ENV
+          for i in {1..30}; do
+            if curl -sf http://127.0.0.1:3000 > /dev/null 2>&1; then
+              echo "✅ Frontend is ready on :3000"
+              break
+            fi
+            if [ $i -eq 30 ]; then
+              cat frontend.log
+              exit 1
+            fi
+            sleep 1
+          done
+
       - name: 🎭 Run ALL E2E tests (Regression)
         uses: cypress-io/github-action@c254d081e311085ba6cd6eebc0f294f253574752
         with:
           working-directory: web
-          start: npm run dev
-          wait-on: 'http://localhost:3000'
-          wait-on-timeout: 120
+          install: false
           browser: chrome
           # Run all tests including new ones
           spec: cypress/e2e/**/*.cy.ts
+          config: baseUrl=http://127.0.0.1:3000
         env:
-          NEXT_PUBLIC_API_URL: http://localhost:8787
+          CYPRESS_BASE_URL: http://127.0.0.1:3000
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8787
 
       - name: 📊 Upload results
         uses: actions/upload-artifact@v7.0.1
