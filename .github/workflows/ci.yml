@@ -214,6 +214,7 @@ jobs:
 
     - name: Publish Pacts to Broker
       if: matrix.test-type == 'contracts' && github.ref == 'refs/heads/main' && github.event_name == 'push'
+      continue-on-error: true
       run: |
         if [[ -z "$PACT_BROKER_URL" ]]; then
           echo "PACT_BROKER_URL is not configured. Skipping pact publish."
@@ -239,6 +240,7 @@ jobs:
 
     - name: Publish Pacts to Broker (PR/Develop)
       if: matrix.test-type == 'contracts' && (github.ref == 'refs/heads/develop' || github.event_name == 'pull_request')
+      continue-on-error: true
       run: |
         if [[ -z "$PACT_BROKER_URL" ]]; then
           echo "PACT_BROKER_URL is not configured. Skipping pact publish."

@@ -8,7 +8,7 @@ import os
 from typing import Optional
 
 # Pact Broker Configuration
-PACT_BROKER_URL = os.getenv("PACT_BROKER_URL", "https://pact-broker.example.com")
+PACT_BROKER_URL = os.getenv("PACT_BROKER_URL", "https://pact-broker.example.com").rstrip("/")
 PACT_BROKER_USERNAME = os.getenv("PACT_BROKER_USERNAME", "")
 PACT_BROKER_PASSWORD = os.getenv("PACT_BROKER_PASSWORD", "")
 PACT_BROKER_TOKEN = os.getenv("PACT_BROKER_TOKEN", "")
