@@ -29,7 +29,7 @@ class OpenAPIHandler:
     def _load_spec(self) -> OpenAPIDict:
         """Load OpenAPI specification from file."""
         with open(self.spec_path) as f:
-            if self.spec_path.endswith(".yaml") or self.spec_path.endswith(".yml"):
+            if self.spec_path.endswith((".yaml", ".yml")):
                 return cast(OpenAPIDict, yaml.safe_load(f))
             return cast(OpenAPIDict, json.load(f))
 
@@ -47,10 +47,8 @@ class OpenAPIHandler:
             "uri": lambda: f"https://example.com/resource/{secrets.randbelow(1000) + 1}",
             "hostname": lambda: f"server{secrets.randbelow(100) + 1}.example.com",
             "ipv4": lambda: f"{secrets.randbelow(255) + 1}.{secrets.randbelow(256)}.{secrets.randbelow(256)}.{secrets.randbelow(255) + 1}",
-            # NOSONAR: python:S1313 - Using RFC 5737 documentation IPv6 address
-            # 2001:0db8::/32 is reserved for documentation (RFC 3849)
-            # This is the official example IP range, not a real production address
-            "ipv6": lambda: f"2001:0db8:85a3::{secrets.randbelow(10000):04x}:{secrets.randbelow(10000):04x}",
+            # 2001:0db8::/32 is reserved for documentation (RFC 3849), not a real production address
+            "ipv6": lambda: f"2001:0db8:85a3::{secrets.randbelow(10000):04x}:{secrets.randbelow(10000):04x}",  # NOSONAR
         }
 
     def _generate_uuid(self) -> str:

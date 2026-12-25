@@ -49,9 +49,9 @@ const ENDPOINTS = [
   ['POST', '/api/billing/payments/{month}', 'Mock payment (supports fault injection)'],
 ] as const
 
-const CURL = `curl -s ${API_BASE}/api/billing/admin/calculate \\
-  -H 'Content-Type: application/json' \\
-  -H 'uuid: demo-user' \\
+const CURL = String.raw`curl -s ${API_BASE}/api/billing/admin/calculate \
+  -H 'Content-Type: application/json' \
+  -H 'uuid: demo-user' \
   -d '{
     "targetDate": "2026-12-15T00:00:00.000Z",
     "billingGroupId": "bg-demo",
@@ -62,7 +62,7 @@ const CURL = `curl -s ${API_BASE}/api/billing/admin/calculate \\
 
 const repoUrl = (path: string, kind: 'blob' | 'tree' = 'blob') => `https://github.com/${GITHUB_REPO}/${kind}/main/${path}`
 
-function Section({ id, index, title, children }: { id: string; index: number; title: string; children: React.ReactNode }) {
+function Section({ id, index, title, children }: Readonly<{ id: string; index: number; title: string; children: React.ReactNode }>) {
   return (
     <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-24 border-t border-line pt-8">
       <p className="eyebrow">§{String(index).padStart(2, '0')}</p>

@@ -28,9 +28,9 @@ PYTEST_LAYERS = [
     ("security", "Security", "tests/security", "Injection, deserialization and auth hardening"),
 ]
 
-COLLECTED = re.compile(r"(\d+) tests? collected")
+COLLECTED = re.compile(r"(?<!\d)(\d+) tests? collected")
 CYPRESS_IT = re.compile(r"^\s*it\(", re.MULTILINE)
-WORKFLOW_NAME = re.compile(r"^name:\s*(.+)$", re.MULTILINE)
+WORKFLOW_NAME = re.compile(r"^name:[ \t]*(\S[^\r\n]*)$", re.MULTILINE)
 
 
 def collect_pytest(path: str) -> int:

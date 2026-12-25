@@ -234,30 +234,41 @@ class HTTPClient {
       } catch (error) {
         bodyText = `Unable to read response body: ${error instanceof Error ? error.message : 'Unknown error'}`
       }
-      this.log(startedAt, started, method, url, requestHeaders, requestBody, response, bodyText)
+      this.log({ startedAt, started, method, url, requestHeaders, requestBody, response, responseBody: bodyText })
       return this.handleResponse<T>(response, bodyText)
     } catch (error) {
       if (error instanceof APIError) throw error
       const isTimeout = error instanceof Error && error.name === 'AbortError'
       const networkError = new NetworkError(isTimeout ? 'Request timeout' : 'Network request failed', error)
-      this.log(startedAt, started, method, url, requestHeaders, requestBody, response, bodyText, networkError.message)
+      this.log({
+        startedAt,
+        started,
+        method,
+        url,
+        requestHeaders,
+        requestBody,
+        response,
+        responseBody: bodyText,
+        error: networkError.message,
+      })
       throw networkError
     } finally {
       cleanup()
     }
   }
 
-  private log(
-    startedAt: Date,
-    started: number,
-    method: 'GET' | 'POST',
-    url: string,
-    requestHeaders: Record<string, string>,
-    requestBody: string | undefined,
-    response: Response | undefined,
-    responseBody: string | undefined,
+  private log(entry: {
+    startedAt: Date
+    started: number
+    method: 'GET' | 'POST'
+    url: string
+    requestHeaders: Record<string, string>
+    requestBody: string | undefined
+    response: Response | undefined
+    responseBody: string | undefined
     error?: string
-  ): void {
+  }): void {
+    const { startedAt, started, method, url, requestHeaders, requestBody, response, responseBody, error } = entry
     const responseHeaders: Record<string, string> = {}
     if (response) {
       for (const name of INSPECTED_RESPONSE_HEADERS) {

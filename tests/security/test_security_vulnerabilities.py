@@ -403,11 +403,12 @@ class TestSecurityVulnerabilities:
                 headers=headers,
                 data=xxe_payload,
             )
-            # Should reject or safely process without executing XXE
-            assert response.status_code >= 400 or "/etc/passwd" not in response.text
         except Exception:
             # Rejection is good
             pass
+        else:
+            # Should reject or safely process without executing XXE
+            assert response.status_code >= 400 or "/etc/passwd" not in response.text
 
     @pytest.mark.security
     def test_insecure_deserialization_prevention(self, api_client, test_uuid) -> None:

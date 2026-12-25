@@ -68,9 +68,10 @@ class TestHighCoverageIntegration(BaseIntegrationTest):
         for params in test_cases:
             try:
                 result = adj_manager.apply_adjustment(**params)
-                assert result.get("header", {}).get("isSuccessful") is not False
             except Exception as e:
                 logger.info(f"Adjustment test case failed (may be expected): {e}")
+            else:
+                assert result.get("header", {}).get("isSuccessful") is not False
 
         # 2. Test project-specific adjustment
         proj_result = adj_manager.apply_adjustment(

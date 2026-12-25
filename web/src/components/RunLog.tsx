@@ -36,7 +36,7 @@ const RunLog: React.FC<RunLogProps> = ({ onLoadEntry, selectedIds, onToggleSelec
     <section aria-labelledby="runlog-heading" className="panel">
       <div className="panel-header flex-wrap">
         <h2 id="runlog-heading" className="flex items-baseline gap-2 text-lg">
-          Run log
+          <span>Run log</span>
           <span className="font-mono text-[11px] text-fg-muted">{history.length} / 50 · localStorage</span>
         </h2>
         <div className="flex items-center gap-2">

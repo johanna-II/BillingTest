@@ -1,6 +1,5 @@
 """Unit tests for Telemetry module to improve coverage."""
 
-import os
 import time
 from unittest.mock import MagicMock, Mock, patch
 
@@ -137,10 +136,10 @@ class TestTelemetryUnit:
         mock_context.__exit__.return_value = None
         mock_tracer.start_as_current_span.return_value = mock_context
 
-        with pytest.raises(ValueError):
-            with telemetry.trace_test("test_function", "unit"):
-                msg = "Test error"
-                raise ValueError(msg)
+        trace_ctx = telemetry.trace_test("test_function", "unit")
+        with pytest.raises(ValueError), trace_ctx:
+            msg = "Test error"
+            raise ValueError(msg)
 
         mock_span.record_exception.assert_called_once()
         mock_span.set_status.assert_called_once()
@@ -153,47 +152,37 @@ class TestTelemetryUnit:
         # Should return the same instance
         assert telemetry1 is telemetry2
 
-    def test_get_telemetry_disabled(self) -> None:
+    def test_get_telemetry_disabled(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Test get_telemetry when disabled."""
-        original_value = os.environ.get("ENABLE_TELEMETRY")
+        import libs.observability.telemetry
 
-        try:
-            os.environ["ENABLE_TELEMETRY"] = "false"
-            # Clear singleton
-            import libs.observability.telemetry
+        monkeypatch.setenv("ENABLE_TELEMETRY", "false")
+        monkeypatch.setattr(libs.observability.telemetry, "_telemetry_instance", None)
 
-            libs.observability.telemetry._telemetry_instance = None
-
-            telemetry = get_telemetry()
-            assert telemetry is None
-        finally:
-            if original_value is not None:
-                os.environ["ENABLE_TELEMETRY"] = original_value
-            else:
-                os.environ.pop("ENABLE_TELEMETRY", None)
+        telemetry = get_telemetry()
+        assert telemetry is None
 
     @patch("libs.observability.telemetry.Resource")
     @patch("libs.observability.telemetry.TracerProvider")
     @patch("libs.observability.telemetry.MeterProvider")
     def test_configure_telemetry_with_jaeger(
-        self, mock_meter_provider, mock_tracer_provider, _mock_resource
+        self,
+        mock_meter_provider,
+        mock_tracer_provider,
+        _mock_resource,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Test telemetry configuration with Jaeger enabled."""
-        os.environ["OTLP_ENABLED"] = "true"
-        os.environ["OTLP_ENDPOINT"] = "localhost:4317"
-        os.environ["OTLP_INSECURE"] = "true"
+        monkeypatch.setenv("OTLP_ENABLED", "true")
+        monkeypatch.setenv("OTLP_ENDPOINT", "localhost:4317")
+        monkeypatch.setenv("OTLP_INSECURE", "true")
 
-        try:
-            with patch("libs.observability.telemetry.OTLPSpanExporter") as mock_otlp:
-                configure_telemetry()
+        with patch("libs.observability.telemetry.OTLPSpanExporter") as mock_otlp:
+            configure_telemetry()
 
-                mock_otlp.assert_called_once()
-                mock_tracer_provider.assert_called_once()
-                mock_meter_provider.assert_called_once()
-        finally:
-            os.environ.pop("OTLP_ENABLED", None)
-            os.environ.pop("OTLP_ENDPOINT", None)
-            os.environ.pop("OTLP_INSECURE", None)
+            mock_otlp.assert_called_once()
+            mock_tracer_provider.assert_called_once()
+            mock_meter_provider.assert_called_once()
 
     def test_span_attributes_handling(self, telemetry, mock_tracer) -> None:
         """Test span attribute handling with various types."""
@@ -242,20 +231,16 @@ class TestTelemetryUnit:
         telemetry.record_test_execution("test", "passed", 1.0)
         telemetry.record_api_call("GET", "/test", 200, 0.1)
 
-        # These should complete without error
-        assert True
+        assert telemetry is not None
 
-    def test_telemetry_disabled_operations(self) -> None:
+    def test_telemetry_disabled_operations(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """Test operations when telemetry is disabled."""
-        telemetry = None  # Simulating disabled telemetry
+        import libs.observability.telemetry
 
-        # Test that we can safely check for telemetry existence
-        # without raising exceptions
-        try:
-            if telemetry:
-                # This block won't execute, but the check itself shouldn't fail
-                pass
-            # Operations complete without error even with None telemetry
-            assert True
-        except Exception:
-            pytest.fail("Checking None telemetry should not raise exception")
+        monkeypatch.setenv("ENABLE_TELEMETRY", "false")
+        monkeypatch.setattr(libs.observability.telemetry, "_telemetry_instance", None)
+
+        telemetry = get_telemetry()
+        assert telemetry is None

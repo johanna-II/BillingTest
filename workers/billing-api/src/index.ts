@@ -779,7 +779,7 @@ app.post('/api/billing/admin/calculate', handleBillingCalculate)
 app.post('/billing/admin/calculate', handleBillingCalculate)
 
 // Handler function for getting statements (reused for both routes)
-const handleGetStatements = async (c: Context<{ Bindings: Env }>) => {
+const handleGetStatements = (c: Context<{ Bindings: Env }>) => {
   try {
     const uuid = c.req.header('uuid') ?? 'default'
     const month = c.req.param('month')

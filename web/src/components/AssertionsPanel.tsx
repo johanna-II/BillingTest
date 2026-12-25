@@ -21,10 +21,12 @@ const FIELD_LABELS: Record<AssertedField, string> = {
   totalAmount: 'totalAmount',
 }
 
-const fmt = (value: number | string | undefined): string =>
-  value === undefined ? '—' : typeof value === 'number' ? value.toLocaleString('ko-KR') : value
+const fmt = (value: number | string | undefined): string => {
+  if (value === undefined) return '—'
+  return typeof value === 'number' ? value.toLocaleString('ko-KR') : value
+}
 
-function Verdict({ pass }: { pass: boolean }) {
+function Verdict({ pass }: Readonly<{ pass: boolean }>) {
   return pass ? <span className="badge-success">pass</span> : <span className="badge-danger">fail</span>
 }
 
@@ -74,11 +76,10 @@ const AssertionsPanel: React.FC = () => {
 
   return (
     <div className="space-y-4 p-4">
-      <div
+      <output
         className={`flex flex-wrap items-center gap-3 rounded-md border px-3 py-2.5 ${
           allPass ? 'border-success/40 bg-success-soft' : 'border-danger/40 bg-danger-soft'
         }`}
-        role="status"
       >
         <span className={`num text-lg font-semibold ${allPass ? 'text-success' : 'text-danger'}`}>
           {passed}/{all.length}
@@ -91,7 +92,7 @@ const AssertionsPanel: React.FC = () => {
             <span className="text-fg-secondary"> · oracle only (custom input)</span>
           )}
         </span>
-      </div>
+      </output>
 
       {scenario && (
         <p className="text-sm text-fg-secondary">

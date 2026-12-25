@@ -41,15 +41,15 @@ function toBase64Url(text: string): string {
   const bytes = new TextEncoder().encode(text)
   let binary = ''
   bytes.forEach((b) => {
-    binary += String.fromCharCode(b)
+    binary += String.fromCodePoint(b)
   })
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/={1,2}$/, '')
 }
 
 function fromBase64Url(encoded: string): string {
   const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/')
   const binary = atob(base64 + '='.repeat((4 - (base64.length % 4)) % 4))
-  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0))
+  const bytes = Uint8Array.from(binary, (c) => c.codePointAt(0) ?? 0)
   return new TextDecoder().decode(bytes)
 }
 

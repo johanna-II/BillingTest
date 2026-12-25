@@ -138,7 +138,7 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
             className="h-5 w-5 accent-[var(--accent)]"
           />
           <span className="text-sm text-fg">
-            Account is overdue
+            <span>Account is overdue</span>
             <span className="ml-2 text-fg-muted">applies a 5% late fee to the unpaid amount</span>
           </span>
         </label>

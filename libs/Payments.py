@@ -6,19 +6,15 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime
 from functools import lru_cache
-from typing import TYPE_CHECKING, Any, Self
+from typing import Any, Self
 
 from config import url
 
 from .constants import PaymentStatus
 from .exceptions import APIRequestException, ValidationException
 from .http_client import BillingAPIClient
-from .payment_state_machine import PaymentStateMachine
-
-if TYPE_CHECKING:
-    pass
-
 from .payment_api_client import PaymentAPIClient
+from .payment_state_machine import PaymentStateMachine
 
 logger = logging.getLogger(__name__)
 

@@ -21,7 +21,7 @@ const ScenarioBar: React.FC<ScenarioBarProps> = ({ activeId, onLoad }) => (
         Run all {SCENARIOS.length} as a suite →
       </Link>
     </div>
-    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Load a scenario preset">
+    <fieldset className="-mx-1 m-0 flex min-w-0 gap-2 overflow-x-auto border-0 p-0 px-1 pb-1" aria-label="Load a scenario preset">
       {SCENARIOS.map((scenario) => {
         const active = scenario.id === activeId
         return (
@@ -40,7 +40,7 @@ const ScenarioBar: React.FC<ScenarioBarProps> = ({ activeId, onLoad }) => (
           </button>
         )
       })}
-    </div>
+    </fieldset>
   </div>
 )
 

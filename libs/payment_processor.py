@@ -472,21 +472,12 @@ class PaymentProcessor:
         if payment_request.currency not in valid_currencies:
             return False, f"Invalid currency: {payment_request.currency}"
 
-        # Check payment method specific validations
-        if payment_request.payment_method == PaymentMethod.CREDIT_CARD:
-            # Would validate card details here
-            pass
-        elif payment_request.payment_method == PaymentMethod.BANK_TRANSFER:
-            # Would validate bank account details here
-            pass
-
-        # Check for required metadata
-        if payment_request.payment_method == PaymentMethod.VIRTUAL_ACCOUNT:
-            if (
-                not payment_request.metadata
-                or "bank_code" not in payment_request.metadata
-            ):
-                return False, "Bank code required for virtual account"
+        # Check for required metadata on virtual account payments
+        if payment_request.payment_method == PaymentMethod.VIRTUAL_ACCOUNT and (
+            not payment_request.metadata
+            or "bank_code" not in payment_request.metadata
+        ):
+            return False, "Bank code required for virtual account"
 
         return True, None
 

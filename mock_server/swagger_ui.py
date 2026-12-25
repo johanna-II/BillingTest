@@ -70,8 +70,8 @@ SWAGGER_UI_TEMPLATE = """
 """
 
 
-@swagger_bp.route("/")
-@swagger_bp.route("/index.html")
+@swagger_bp.route("/", methods=["GET"])
+@swagger_bp.route("/index.html", methods=["GET"])
 def swagger_ui():
     """Serve Swagger UI."""
     # Load OpenAPI spec
@@ -88,7 +88,7 @@ def swagger_ui():
     return render_template_string(SWAGGER_UI_TEMPLATE, spec=spec)
 
 
-@swagger_bp.route("/openapi.json")
+@swagger_bp.route("/openapi.json", methods=["GET"])
 def openapi_json():
     """Serve OpenAPI spec as JSON."""
     spec_path = Path(__file__).parent.parent / "docs" / "openapi" / OPENAPI_SPEC_FILE
@@ -100,7 +100,7 @@ def openapi_json():
         return yaml.safe_load(f)
 
 
-@swagger_bp.route("/openapi.yaml")
+@swagger_bp.route("/openapi.yaml", methods=["GET"])
 def openapi_yaml():
     """Serve OpenAPI spec as YAML."""
     spec_path = Path(__file__).parent.parent / "docs" / "openapi" / OPENAPI_SPEC_FILE

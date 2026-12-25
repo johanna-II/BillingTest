@@ -80,11 +80,12 @@ class AdjustmentManager:
                 )
 
         # Convert enum values to strings if needed
-        adjustment_type_str = (
-            adjustment_type.value
-            if isinstance(adjustment_type, AdjustmentType)
-            else str(adjustment_type) if adjustment_type else None
-        )
+        if isinstance(adjustment_type, AdjustmentType):
+            adjustment_type_str: str | None = adjustment_type.value
+        elif adjustment_type:
+            adjustment_type_str = str(adjustment_type)
+        else:
+            adjustment_type_str = None
         if isinstance(adjustment_target, AdjustmentTarget):
             adjustment_target_str = adjustment_target.value
         elif adjustment_target:

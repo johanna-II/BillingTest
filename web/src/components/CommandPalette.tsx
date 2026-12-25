@@ -134,14 +134,19 @@ const CommandPalette: React.FC = () => {
 
   let lastGroup = ''
   return (
-    <div className="fixed inset-0 z-[90] flex items-start justify-center bg-black/40 px-4 pt-[12vh]" onMouseDown={close}>
-      <div
-        role="dialog"
+    <div className="fixed inset-0 z-[90] flex items-start justify-center px-4 pt-[12vh]">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Close command palette"
+        className="fixed inset-0 cursor-default bg-black/40"
+        onClick={close}
+      />
+      <dialog
+        open
         aria-modal="true"
         aria-label="Command palette"
-        className="panel w-full max-w-xl overflow-hidden shadow-2xl"
-        onMouseDown={(e) => e.stopPropagation()}
-        onKeyDown={onKeyDown}
+        className="panel relative z-10 m-0 w-full max-w-xl overflow-hidden p-0 text-fg shadow-2xl"
       >
         <div className="flex items-center gap-2 border-b border-line px-4">
           <span className="font-mono text-xs text-fg-muted" aria-hidden="true">›</span>
@@ -152,6 +157,7 @@ const CommandPalette: React.FC = () => {
               setQuery(e.target.value)
               setActive(0)
             }}
+            onKeyDown={onKeyDown}
             placeholder="Type a command or scenario…"
             className="h-12 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-muted"
             role="combobox"
@@ -162,32 +168,35 @@ const CommandPalette: React.FC = () => {
           />
           <span className="kbd">esc</span>
         </div>
-        <ul id="palette-list" role="listbox" className="max-h-[50vh] overflow-y-auto py-2">
-          {filtered.length === 0 && <li className="px-4 py-6 text-center text-sm text-fg-muted">No matching commands</li>}
+        <div id="palette-list" role="listbox" aria-label="Commands" className="max-h-[50vh] overflow-y-auto py-2">
+          {filtered.length === 0 && <p className="px-4 py-6 text-center text-sm text-fg-muted">No matching commands</p>}
           {filtered.map((command, index) => {
             const header = command.group !== lastGroup ? command.group : null
             lastGroup = command.group
             return (
               <React.Fragment key={command.id}>
-                {header && <li role="presentation" className="eyebrow px-4 pb-1 pt-3">{header}</li>}
-                <li
+                {header && <div aria-hidden="true" className="eyebrow px-4 pb-1 pt-3">{header}</div>}
+                <button
+                  type="button"
                   id={`cmd-${command.id}`}
                   role="option"
+                  tabIndex={-1}
                   aria-selected={index === active}
+                  onMouseDown={(e) => e.preventDefault()}
                   onMouseEnter={() => setActive(index)}
                   onClick={() => execute(command)}
-                  className={`mx-2 flex cursor-pointer items-center justify-between rounded-md px-3 py-2 text-sm ${
+                  className={`mx-2 flex w-[calc(100%-1rem)] cursor-pointer items-center justify-between rounded-md px-3 py-2 text-left text-sm ${
                     index === active ? 'bg-sunken text-fg' : 'text-fg-secondary'
                   }`}
                 >
                   <span>{command.label}</span>
                   {command.hint && <span className="font-mono text-[11px] text-fg-muted">{command.hint}</span>}
-                </li>
+                </button>
               </React.Fragment>
             )
           })}
-        </ul>
-      </div>
+        </div>
+      </dialog>
     </div>
   )
 }

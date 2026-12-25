@@ -26,7 +26,7 @@ function pathOf(url: string): string {
   }
 }
 
-function HeaderList({ headers }: { headers: Readonly<Record<string, string>> }) {
+function HeaderList({ headers }: Readonly<{ headers: Readonly<Record<string, string>> }>) {
   const entries = Object.entries(headers)
   if (entries.length === 0) return <p className="font-mono text-[12px] text-fg-muted">—</p>
   return (
@@ -59,8 +59,9 @@ const Inspector: React.FC = () => {
   }
 
   const scenario = getScenario(state.activeScenarioId)
+  const specTitle = scenario ? `Scenario: ${scenario.title}` : 'Billing run'
   const cypressSpec = state.billingInput
-    ? toCypressSpec(state.billingInput, state.calculatedStatement, scenario ? `Scenario: ${scenario.title}` : 'Billing run')
+    ? toCypressSpec(state.billingInput, state.calculatedStatement, specTitle)
     : ''
 
   return (

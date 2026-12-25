@@ -69,10 +69,10 @@ const StatementDisplay: React.FC<StatementDisplayProps> = ({ stale = false }) =>
 
   if (isCalculating) {
     return (
-      <div className="flex items-center justify-center gap-3 px-4 py-16 text-sm text-fg-secondary" role="status">
+      <output className="flex items-center justify-center gap-3 px-4 py-16 text-sm text-fg-secondary">
         <span className="spinner" aria-hidden="true" />
-        Calculating against the live API…
-      </div>
+        <span>Calculating against the live API…</span>
+      </output>
     )
   }
 
@@ -159,12 +159,13 @@ const StatementDisplay: React.FC<StatementDisplayProps> = ({ stale = false }) =>
 
             {statement.appliedAdjustments.map((adj) => {
               const isDiscount = adj.type === 'DISCOUNT'
+              const adjDetail = adj.targetId ? `${adj.level} · ${adj.targetId}` : adj.level
               return (
                 <Row
                   key={adj.adjustmentId}
                   tone={isDiscount ? 'credit' : 'debit'}
                   label={adj.description}
-                  detail={`${adj.level}${adj.targetId ? ` · ${adj.targetId}` : ''}`}
+                  detail={adjDetail}
                   kind={adj.type}
                   amount={signed(adj.amount, isDiscount ? '−' : '+')}
                   amountClass={isDiscount ? 'text-success' : 'text-danger'}
@@ -172,17 +173,20 @@ const StatementDisplay: React.FC<StatementDisplayProps> = ({ stale = false }) =>
               )
             })}
 
-            {statement.appliedCredits.map((credit) => (
-              <Row
-                key={credit.creditId}
-                tone="credit"
-                label={credit.campaignName || 'Credit applied'}
-                detail={`remaining ${formatKRW(credit.remainingBalance)}${credit.campaignId ? ` · ${credit.campaignId}` : ''}`}
-                kind={`credit · ${credit.type}`}
-                amount={signed(credit.amountApplied, '−')}
-                amountClass="text-success"
-              />
-            ))}
+            {statement.appliedCredits.map((credit) => {
+              const campaignSuffix = credit.campaignId ? ` · ${credit.campaignId}` : ''
+              return (
+                <Row
+                  key={credit.creditId}
+                  tone="credit"
+                  label={credit.campaignName || 'Credit applied'}
+                  detail={`remaining ${formatKRW(credit.remainingBalance)}${campaignSuffix}`}
+                  kind={`credit · ${credit.type}`}
+                  amount={signed(credit.amountApplied, '−')}
+                  amountClass="text-success"
+                />
+              )
+            })}
 
             <Row
               tone="neutral"

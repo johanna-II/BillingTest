@@ -51,13 +51,15 @@ export function prettyJson(raw: string | undefined): string {
 }
 
 function shellQuote(value: string): string {
-  return `'${value.replace(/'/g, `'\\''`)}'`
+  const escaped = value.replace(/'/g, String.raw`'\''`)
+  return `'${escaped}'`
 }
 
 export function toCurl(exchange: HttpExchange): string {
   const lines = [`curl -X ${exchange.method} ${shellQuote(exchange.url)}`]
   for (const [name, value] of Object.entries(exchange.requestHeaders)) {
-    lines.push(`  -H ${shellQuote(`${name}: ${value}`)}`)
+    const header = `${name}: ${value}`
+    lines.push(`  -H ${shellQuote(header)}`)
   }
   if (exchange.requestBody) {
     lines.push(`  --data-raw ${shellQuote(exchange.requestBody)}`)

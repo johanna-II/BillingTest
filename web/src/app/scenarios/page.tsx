@@ -38,7 +38,7 @@ async function runScenario(scenario: Scenario): Promise<Outcome> {
   }
 }
 
-function OutcomeBadge({ outcome }: { outcome: Outcome }) {
+function OutcomeBadge({ outcome }: Readonly<{ outcome: Outcome }>) {
   if (outcome.state === 'idle') return <span className="badge-neutral">not run</span>
   if (outcome.state === 'running') return <span className="badge-warning">running</span>
   if (outcome.state === 'error') return <span className="badge-danger">error</span>

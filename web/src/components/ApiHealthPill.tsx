@@ -19,26 +19,40 @@ export async function probeHealth(): Promise<Health> {
   }
 }
 
+function healthTone(health: Health): string {
+  if (health.state === 'up') return 'text-success'
+  if (health.state === 'down') return 'text-danger'
+  return 'text-fg-muted'
+}
+
+function healthLabel(health: Health): string {
+  if (health.state === 'up') return `${health.ms} ms`
+  if (health.state === 'down') return 'unreachable'
+  return 'checking'
+}
+
 const ApiHealthPill: React.FC = () => {
   const [health, setHealth] = useState<Health>(cached ?? { state: 'checking' })
 
   useEffect(() => {
     if (cached) return
     let alive = true
-    probeHealth().then((result) => {
-      cached = result
-      if (alive) setHealth(result)
-    })
+    probeHealth()
+      .then((result) => {
+        cached = result
+        if (alive) setHealth(result)
+      })
+      .catch(() => {
+        if (alive) setHealth({ state: 'down' })
+      })
     return () => {
       alive = false
     }
   }, [])
 
   const host = API_CONFIG.BASE_URL.replace(/^https?:\/\//, '')
-  const tone =
-    health.state === 'up' ? 'text-success' : health.state === 'down' ? 'text-danger' : 'text-fg-muted'
-  const label =
-    health.state === 'up' ? `${health.ms} ms` : health.state === 'down' ? 'unreachable' : 'checking'
+  const tone = healthTone(health)
+  const label = healthLabel(health)
 
   return (
     <Link

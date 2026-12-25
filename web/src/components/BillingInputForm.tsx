@@ -171,11 +171,19 @@ const BillingInputForm: React.FC<BillingInputFormProps> = ({ onStaleChange }) =>
     }
   }, [])
 
-  const blockedReason = !uuid || !billingGroupId
-    ? 'UUID and billing group are required'
-    : usage.length === 0
-      ? 'Needs at least one usage entry'
-      : null
+  let blockedReason: string | null = null
+  if (!uuid || !billingGroupId) {
+    blockedReason = 'UUID and billing group are required'
+  } else if (usage.length === 0) {
+    blockedReason = 'Needs at least one usage entry'
+  }
+
+  let hintNode: React.ReactNode = null
+  if (stale) {
+    hintNode = <span className="badge-warning">inputs changed · re-run</span>
+  } else if (blockedReason) {
+    hintNode = <span className="text-fg-muted">{blockedReason}</span>
+  }
 
   return (
     <div className="panel">
@@ -229,11 +237,11 @@ const BillingInputForm: React.FC<BillingInputFormProps> = ({ onStaleChange }) =>
           {state.isCalculating ? (
             <>
               <span className="spinner" aria-hidden="true" />
-              Calculating...
+              <span>Calculating...</span>
             </>
           ) : (
             <>
-              Calculate Billing
+              <span>Calculate Billing</span>
               <span className="kbd border-current/30 text-current opacity-70">Ctrl ↵</span>
             </>
           )}
@@ -242,11 +250,7 @@ const BillingInputForm: React.FC<BillingInputFormProps> = ({ onStaleChange }) =>
           {copied ? 'Link copied' : 'Copy run link'}
         </button>
         <p id="calculate-hint" className="ml-auto text-xs" aria-live="polite">
-          {stale ? (
-            <span className="badge-warning">inputs changed · re-run</span>
-          ) : blockedReason ? (
-            <span className="text-fg-muted">{blockedReason}</span>
-          ) : null}
+          {hintNode}
         </p>
       </div>
     </div>

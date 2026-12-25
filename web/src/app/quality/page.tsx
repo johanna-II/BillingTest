@@ -38,8 +38,14 @@ function percentile(sorted: number[], p: number): number {
   return sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)]
 }
 
+function emptyRunStatus(runsError: string | null, runs: WorkflowRun[] | null): string {
+  if (runsError) return 'unavailable'
+  if (runs) return 'no run on main'
+  return 'loading'
+}
+
 function LatencyProbe() {
-  const [samples, setSamples] = useState<number[]>([])
+  const [samples, setSamples] = useState<Array<{ id: number; ms: number }>>([])
   const [running, setRunning] = useState(false)
   const [failures, setFailures] = useState(0)
 
@@ -53,7 +59,7 @@ function LatencyProbe() {
         const res = await fetch(`${API_CONFIG.BASE_URL}/health`, { cache: 'no-store' })
         if (!res.ok) throw new Error(String(res.status))
         const ms = Math.round(performance.now() - started)
-        setSamples((prev) => [...prev, ms])
+        setSamples((prev) => [...prev, { id: i, ms }])
       } catch {
         setFailures((f) => f + 1)
       }
@@ -61,8 +67,9 @@ function LatencyProbe() {
     setRunning(false)
   }
 
-  const sorted = [...samples].sort((a, b) => a - b)
-  const max = Math.max(1, ...samples)
+  const durations = samples.map((s) => s.ms)
+  const sorted = [...durations].sort((a, b) => a - b)
+  const max = Math.max(1, ...durations)
 
   return (
     <section aria-labelledby="probe-heading" className="panel">
@@ -90,8 +97,8 @@ function LatencyProbe() {
           ))}
         </dl>
         <div className="flex h-16 items-end gap-1" aria-hidden="true">
-          {samples.map((ms, i) => (
-            <div key={i} className="flex-1 rounded-t-sm bg-accent/70" style={{ height: `${Math.max(6, (ms / max) * 100)}%` }} title={`${ms} ms`} />
+          {samples.map((sample) => (
+            <div key={sample.id} className="flex-1 rounded-t-sm bg-accent/70" style={{ height: `${Math.max(6, (sample.ms / max) * 100)}%` }} title={`${sample.ms} ms`} />
           ))}
         </div>
       </div>
@@ -232,7 +239,7 @@ export default function QualityPage() {
                               <span className="dot" aria-hidden="true" /> {runLabel(run)}
                             </a>
                           ) : (
-                            <span className="badge-neutral">{runsError ? 'unavailable' : runs ? 'no run on main' : 'loading'}</span>
+                            <span className="badge-neutral">{emptyRunStatus(runsError, runs)}</span>
                           )}
                         </td>
                         <td className="num whitespace-nowrap text-right text-xs text-fg-secondary">

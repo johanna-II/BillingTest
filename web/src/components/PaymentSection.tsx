@@ -54,13 +54,13 @@ const PaymentSection: React.FC = () => {
       <div className="mb-3 flex items-center justify-between gap-3">
         <h3 id="payment-heading" className="flex items-baseline gap-2 text-base">
           <span className="font-mono text-[11px] text-fg-muted">§05</span>
-          Payment
+          <span>Payment</span>
         </h3>
         <span className="eyebrow">POST /api/billing/payments/{statement.month}</span>
       </div>
 
       {paymentResult ? (
-        <div className="fade-in" role="status">
+        <output className="block fade-in">
           <div
             className={`flex items-center gap-3 rounded-md border px-3 py-3 ${
               paymentResult.status === 'SUCCESS'
@@ -100,7 +100,7 @@ const PaymentSection: React.FC = () => {
               Start New Calculation
             </button>
           </div>
-        </div>
+        </output>
       ) : (
         <>
           {error && (
@@ -140,7 +140,7 @@ const PaymentSection: React.FC = () => {
               {isProcessing ? (
                 <>
                   <span className="spinner" aria-hidden="true" />
-                  Processing...
+                  <span>Processing...</span>
                 </>
               ) : (
                 'Process Payment'

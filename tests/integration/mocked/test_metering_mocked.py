@@ -157,11 +157,12 @@ class TestMeteringMocked:
                 counter_unit="COUNT",
                 counter_volume="1",
             )
-            # If it doesn't raise, check result
-            assert result is not None
         except Exception as e:
             # Exception is expected and OK
             assert "timeout" in str(e).lower() or "connection" in str(e).lower()
+        else:
+            # If it doesn't raise, check result
+            assert result is not None
 
     @responses.activate
     def test_send_metering_request_validation(self, metering_manager):
