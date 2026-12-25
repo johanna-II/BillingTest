@@ -46,6 +46,26 @@
       "allowedVersions": "3.12.x"
     },
     {
+      "description": "Respect pip resolver upper bounds for Jaeger and openapi-core in requirements.txt",
+      "matchDatasources": [
+        "pypi"
+      ],
+      "matchPackageNames": [
+        "pytest-opentelemetry"
+      ],
+      "allowedVersions": "<2.0.0"
+    },
+    {
+      "description": "openapi-core 0.23.x requires openapi-spec-validator <0.9.0",
+      "matchDatasources": [
+        "pypi"
+      ],
+      "matchPackageNames": [
+        "openapi-spec-validator"
+      ],
+      "allowedVersions": "<0.9.0"
+    },
+    {
       "matchUpdateTypes": [
         "major"
       ],

@@ -34,6 +34,13 @@ updates:
           - "mypy"
           - "pytest*"
           - "types-*"
+    ignore:
+      # Blocked by opentelemetry-exporter-jaeger>=1.21.0 in requirements.txt
+      - dependency-name: "pytest-opentelemetry"
+        versions: [">= 2.0.0"]
+      # Blocked by openapi-core 0.23.x (<0.9.0)
+      - dependency-name: "openapi-spec-validator"
+        versions: [">= 0.9.0"]
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
