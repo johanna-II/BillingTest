@@ -10,7 +10,7 @@ packages = [{include = "libs"}]
 [tool.poetry.dependencies]
 python = "^3.12"
 requests = "^2.32.5"
-python-dateutil = "^2.9.0"
+python-dateutil = "^4.0.0"
 beautifulsoup4 = "^4.14.3"
 
 [tool.poetry.group.dev.dependencies]
@@ -21,7 +21,7 @@ types-requests = "^2.32.0"
 types-python-dateutil = "^2.9.0"
 bandit = "^1.8.0"
 pre-commit = "^4.3.0"
-pydoclint = "^0.9.0"
+pydoclint = "^0.12.0"
 vulture = "^2.14"
 pip-audit = "^2.9.0"
 detect-secrets = "^1.5.0"
@@ -33,20 +33,20 @@ pytest-cov = "^7.0.0"
 pytest-asyncio = "^1.2.0"
 pytest-xdist = "^3.6.1"
 pytest-benchmark = "^5.2.3"
-hypothesis = "^6.148.3"
+hypothesis = "^6.179.0"
 flask = "^3.1.2"
 flask-cors = "^6.0.1"
 flask-caching = "^2.3.1"
-pact-python = "^3.1.0"
+pact-python = "^4.0.0"
 pytest-timeout = "^2.4.0"
 responses = "^0.26.0"
 python-socketio = "^5.14.0"
 
 [tool.poetry.group.observability.dependencies]
-opentelemetry-api = "^1.29.0"
-opentelemetry-sdk = "^1.29.0"
-opentelemetry-exporter-otlp = "^1.29.0"
-opentelemetry-exporter-prometheus = ">=0.60,<0.63"
+opentelemetry-api = "^1.46.2"
+opentelemetry-sdk = "^1.46.2"
+opentelemetry-exporter-otlp = "^1.46.2"
+opentelemetry-exporter-prometheus = {version = ">=0.67b0,<0.68", allow-prereleases = true}
 
 [tool.poetry.extras]
 test = ["pytest", "pytest-html", "pytest-cov"]
