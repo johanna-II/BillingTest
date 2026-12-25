@@ -72,7 +72,7 @@ jobs:
           done
 
       - name: 🎭 Run Cypress E2E Tests (Regression + PR Tests)
-        uses: cypress-io/github-action@c254d081e311085ba6cd6eebc0f294f253574752
+        uses: cypress-io/github-action@4b13f6349a3b2dc41d21b58e1bee65f0ddd8248d
         with:
           working-directory: web
           install: false
