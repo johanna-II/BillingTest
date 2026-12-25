@@ -200,6 +200,7 @@ node_modules/
 out/
 dist/
 .turbo/
+.vercel/
 *.tsbuildinfo
 
 # Wrangler (Cloudflare)

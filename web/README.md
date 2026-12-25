@@ -263,11 +263,13 @@ npm run type-check
 
 ### Vercel (Recommended)
 
+In Vercel Project Settings → **General** → **Root Directory**, set `web` so Git-triggered builds install and build from `web/`.
+
 ```bash
 # Install Vercel CLI
 npm i -g vercel
 
-# Deploy
+# Deploy (from repository root when Root Directory is `web`)
 vercel
 
 # Production deployment
