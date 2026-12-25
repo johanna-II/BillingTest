@@ -29,8 +29,8 @@ pact-python>=3.1.0
 # Observability
 opentelemetry-api>=1.21.0
 opentelemetry-sdk>=1.21.0
-opentelemetry-instrumentation-requests>=0.42b0
-opentelemetry-instrumentation-flask>=0.42b0
+opentelemetry-instrumentation-requests>=0.67b2
+opentelemetry-instrumentation-flask>=0.67b2
 opentelemetry-exporter-prometheus>=0.42b0
 opentelemetry-exporter-jaeger>=1.21.0
 pytest-opentelemetry>=0.3.0
@@ -43,17 +43,17 @@ flask-caching>=2.3.0
 
 # OpenAPI support
 pyyaml>=6.0.1
-openapi-core>=0.18.2
-openapi-spec-validator>=0.7.1
-jsonschema>=4.20.0
+openapi-core>=0.23.1
+openapi-spec-validator>=0.9.0
+jsonschema>=4.26.0
 
 # Performance testing
 pytest-benchmark>=5.0.0
-psutil>=6.1.0
+psutil>=7.2.2
 python-socketio>=5.14.0
 
 # Security testing
-safety>=3.2.0
+safety>=3.8.1
 bandit>=1.8.0
 
 # CLI tools
