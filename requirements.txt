@@ -44,7 +44,7 @@ flask-caching>=2.3.0
 # OpenAPI support
 pyyaml>=6.0.1
 openapi-core>=0.23.1
-openapi-spec-validator>=0.8.0,<0.9.0
+openapi-spec-validator>=0.8.5,<0.9.0
 jsonschema>=4.26.0
 
 # Performance testing
