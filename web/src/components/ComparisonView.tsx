@@ -1,250 +1,113 @@
 /**
- * Comparison View Component
- * Compare multiple billing scenarios side by side
+ * Comparison View — field-by-field diff of runs selected in the run log.
  */
 
 'use client'
 
-import React, { useState } from 'react'
-import { useHistoryStore, type HistoryEntry } from '@/stores/historyStore'
-import { format } from 'date-fns'
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from 'recharts'
+import React from 'react'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import type { HistoryEntry } from '@/stores/historyStore'
+import type { BillingStatement } from '@/types/billing'
+import { formatKRW } from './StatementDisplay'
 
-const ComparisonView: React.FC = () => {
-  const { history } = useHistoryStore()
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
+interface ComparisonViewProps {
+  readonly entries: ReadonlyArray<HistoryEntry>
+}
 
-  // Filter entries with statements
-  const comparableEntries = history.filter((entry) => entry.statement !== null)
+const FIELDS: ReadonlyArray<{ key: keyof BillingStatement; label: string }> = [
+  { key: 'subtotal', label: 'subtotal' },
+  { key: 'adjustmentTotal', label: 'adjustmentTotal' },
+  { key: 'creditApplied', label: 'creditApplied' },
+  { key: 'vat', label: 'vat' },
+  { key: 'unpaidAmount', label: 'unpaidAmount' },
+  { key: 'lateFee', label: 'lateFee' },
+  { key: 'totalAmount', label: 'totalAmount' },
+]
 
-  const toggleSelection = (id: string): void => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id].slice(-4)
+const ComparisonView: React.FC<ComparisonViewProps> = ({ entries }) => {
+  const comparable = entries.filter((e): e is HistoryEntry & { statement: BillingStatement } => e.statement !== null)
+
+  if (comparable.length < 2) {
+    return (
+      <div className="px-6 py-14 text-center">
+        <p className="font-serif text-xl">Pick two or more runs to compare.</p>
+        <p className="mx-auto mt-2 max-w-sm text-sm text-fg-secondary">
+          Tick the checkboxes in the run log below. Differences from the first selected run are highlighted.
+        </p>
+      </div>
     )
   }
 
-  const selectedEntries = comparableEntries.filter((entry) =>
-    selectedIds.includes(entry.id)
-  )
-
-  // Prepare chart data
-  const chartData = selectedEntries.map((entry, index) => ({
-    name: `Scenario ${index + 1}`,
-    Subtotal: entry.statement!.subtotal,
-    Adjustments: Math.abs(entry.statement!.adjustmentTotal),
-    Credits: entry.statement!.creditApplied,
-    Total: entry.statement!.totalAmount,
-  }))
-
-  const formatCurrency = (amount: number): string => {
-    return `₩${amount.toLocaleString('ko-KR')}`
-  }
+  const base = comparable[0].statement
+  const chartData = FIELDS.filter((f) => f.key !== 'unpaidAmount' && f.key !== 'lateFee').map((f) => {
+    const row: Record<string, string | number> = { field: f.label }
+    comparable.forEach((entry, i) => {
+      row[`#${i + 1}`] = Math.abs(Number(entry.statement[f.key] ?? 0))
+    })
+    return row
+  })
+  const palette = ['var(--ink)', 'var(--accent)', 'var(--warning)', 'var(--success)']
 
   return (
-    <div className="kinfolk-card p-8 md:p-12 fade-in">
-      <h2 className="text-2xl font-kinfolk-serif mb-8">Scenario Comparison</h2>
-
-      {comparableEntries.length === 0 ? (
-        <div className="text-center py-12">
-          <p className="text-sm text-kinfolk-gray-600">
-            No scenarios available for comparison. Calculate some billing first.
-          </p>
-        </div>
-      ) : (
-        <>
-          {/* Selection */}
-          <div className="mb-8">
-            <h3 className="kinfolk-subheading mb-4">
-              Select Scenarios (up to 4)
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {comparableEntries.slice(0, 10).map((entry) => (
-                <label
-                  key={entry.id}
-                  className={`
-                    p-4 border cursor-pointer transition-all
-                    ${
-                      selectedIds.includes(entry.id)
-                        ? 'border-kinfolk-gray-900 bg-kinfolk-beige-50'
-                        : 'border-kinfolk-gray-200 hover:border-kinfolk-gray-400'
-                    }
-                  `}
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedIds.includes(entry.id)}
-                    onChange={() => toggleSelection(entry.id)}
-                    disabled={
-                      !selectedIds.includes(entry.id) && selectedIds.length >= 4
-                    }
-                    className="mr-3"
-                  />
-                  <span className="text-sm font-medium">
-                    {entry.input.billingGroupId}
-                  </span>
-                  <span className="text-xs text-kinfolk-gray-500 ml-2">
-                    ({format(
-                      typeof entry.timestamp === 'string'
-                        ? new Date(entry.timestamp)
-                        : entry.timestamp,
-                      'PP'
-                    )})
-                  </span>
-                  {entry.statement && (
-                    <div className="mt-2 text-xs text-kinfolk-gray-600">
-                      Total: {formatCurrency(entry.statement.totalAmount)}
-                    </div>
-                  )}
-                </label>
+    <div className="space-y-4 p-4">
+      <div className="overflow-x-auto rounded-md border border-line">
+        <table className="data-table">
+          <caption className="sr-only">Selected runs compared field by field</caption>
+          <thead>
+            <tr>
+              <th scope="col">Field</th>
+              {comparable.map((entry, i) => (
+                <th key={entry.id} scope="col" className="text-right">
+                  #{i + 1} <span className="normal-case tracking-normal">{entry.input.uuid}</span>
+                </th>
               ))}
-            </div>
-          </div>
+            </tr>
+          </thead>
+          <tbody>
+            {FIELDS.map((f) => (
+              <tr key={f.key}>
+                <td className="font-mono text-[12px]">{f.label}</td>
+                {comparable.map((entry, i) => {
+                  const value = Number(entry.statement[f.key] ?? 0)
+                  const differs = i > 0 && value !== Number(base[f.key] ?? 0)
+                  return (
+                    <td key={entry.id} className={`num text-right ${differs ? 'bg-warning-soft text-warning' : ''}`}>
+                      {formatKRW(value)}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+            <tr>
+              <td className="font-mono text-[12px] text-fg-secondary">usage / credits / adj.</td>
+              {comparable.map((entry) => (
+                <td key={entry.id} className="num text-right text-fg-secondary">
+                  {entry.input.usage.length} / {entry.input.credits.length} / {entry.input.adjustments.length}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-          {/* Comparison Results */}
-          {selectedEntries.length > 0 && (
-            <>
-              <div className="kinfolk-divider" />
-
-              {/* Chart */}
-              <div className="mb-8">
-                <h3 className="kinfolk-subheading mb-4">Visual Comparison</h3>
-                <div className="h-80">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
-                      <XAxis
-                        dataKey="name"
-                        tick={{ fontSize: 12, fill: '#737373' }}
-                      />
-                      <YAxis
-                        tick={{ fontSize: 12, fill: '#737373' }}
-                        tickFormatter={(value) => `₩${(value / 1000).toFixed(0)}K`}
-                      />
-                      <Tooltip
-                        formatter={(value) =>
-                          typeof value === 'number' ? `₩${value.toLocaleString()}` : ''
-                        }
-                      />
-                      <Legend />
-                      <Bar dataKey="Subtotal" fill="#171717" />
-                      <Bar dataKey="Adjustments" fill="#737373" />
-                      <Bar dataKey="Credits" fill="#22c55e" />
-                      <Bar dataKey="Total" fill="#ef4444" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-
-              {/* Table Comparison */}
-              <div>
-                <h3 className="kinfolk-subheading mb-4">Detailed Comparison</h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-kinfolk-gray-300">
-                        <th className="text-left py-3 px-2 text-xs uppercase tracking-widest text-kinfolk-gray-600">
-                          Item
-                        </th>
-                        {selectedEntries.map((_, index) => (
-                          <th
-                            key={index}
-                            className="text-right py-3 px-2 text-xs uppercase tracking-widest text-kinfolk-gray-600"
-                          >
-                            Scenario {index + 1}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr className="border-b border-kinfolk-gray-100">
-                        <td className="py-3 px-2">Billing Group</td>
-                        {selectedEntries.map((entry) => (
-                          <td key={entry.id} className="py-3 px-2 text-right font-mono text-xs">
-                            {entry.input.billingGroupId}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr className="border-b border-kinfolk-gray-100">
-                        <td className="py-3 px-2">Subtotal</td>
-                        {selectedEntries.map((entry) => (
-                          <td key={entry.id} className="py-3 px-2 text-right">
-                            {formatCurrency(entry.statement!.subtotal)}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr className="border-b border-kinfolk-gray-100">
-                        <td className="py-3 px-2">Adjustments</td>
-                        {selectedEntries.map((entry) => (
-                          <td key={entry.id} className="py-3 px-2 text-right">
-                            {formatCurrency(entry.statement!.adjustmentTotal)}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr className="border-b border-kinfolk-gray-100">
-                        <td className="py-3 px-2">Credits Applied</td>
-                        {selectedEntries.map((entry) => (
-                          <td key={entry.id} className="py-3 px-2 text-right text-green-600">
-                            -{formatCurrency(entry.statement!.creditApplied)}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr className="border-b border-kinfolk-gray-100">
-                        <td className="py-3 px-2">Unpaid Amount</td>
-                        {selectedEntries.map((entry) => (
-                          <td key={entry.id} className="py-3 px-2 text-right text-red-600">
-                            {formatCurrency(entry.statement!.unpaidAmount)}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr className="border-b-2 border-kinfolk-gray-900">
-                        <td className="py-3 px-2 font-medium">Total Amount</td>
-                        {selectedEntries.map((entry) => (
-                          <td key={entry.id} className="py-3 px-2 text-right font-bold">
-                            {formatCurrency(entry.statement!.totalAmount)}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr className="border-b border-kinfolk-gray-100">
-                        <td className="py-3 px-2">Usage Entries</td>
-                        {selectedEntries.map((entry) => (
-                          <td key={entry.id} className="py-3 px-2 text-right">
-                            {entry.input.usage.length}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr className="border-b border-kinfolk-gray-100">
-                        <td className="py-3 px-2">Credits</td>
-                        {selectedEntries.map((entry) => (
-                          <td key={entry.id} className="py-3 px-2 text-right">
-                            {entry.input.credits.length}
-                          </td>
-                        ))}
-                      </tr>
-                      <tr className="border-b border-kinfolk-gray-100">
-                        <td className="py-3 px-2">Adjustments</td>
-                        {selectedEntries.map((entry) => (
-                          <td key={entry.id} className="py-3 px-2 text-right">
-                            {entry.input.adjustments.length}
-                          </td>
-                        ))}
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </>
-          )}
-        </>
-      )}
+      <div className="h-64" aria-hidden="true">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+            <CartesianGrid strokeDasharray="2 4" stroke="var(--border)" vertical={false} />
+            <XAxis dataKey="field" tick={{ fontSize: 11, fill: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }} tickLine={false} axisLine={{ stroke: 'var(--border)' }} />
+            <YAxis tick={{ fontSize: 11, fill: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${Math.round(v / 1000)}K`} />
+            <Tooltip
+              formatter={(value) => (typeof value === 'number' ? formatKRW(value) : '')}
+              contentStyle={{ background: 'var(--surface-raised)', border: '1px solid var(--border)', borderRadius: 4, fontFamily: 'var(--font-mono)', fontSize: 12 }}
+              cursor={{ fill: 'var(--surface-sunken)' }}
+            />
+            <Legend wrapperStyle={{ fontSize: 11, fontFamily: 'var(--font-mono)' }} />
+            {comparable.map((entry, i) => (
+              <Bar key={entry.id} dataKey={`#${i + 1}`} fill={palette[i % palette.length]} radius={[2, 2, 0, 0]} />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   )
 }

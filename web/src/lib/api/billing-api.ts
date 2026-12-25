@@ -12,6 +12,7 @@ import type {
   CalculationError,
 } from '@/types/billing'
 import { API_CONFIG, getErrorCodeForStatus } from '@/constants/api'
+import { recordExchange, INSPECTED_RESPONSE_HEADERS } from './exchangeLog'
 
 // ============================================================================
 // API Response Format Documentation
@@ -83,6 +84,9 @@ export interface PaymentRequest {
   readonly amount: number
   readonly paymentGroupId: string
 }
+
+/** Fault injection understood by the Worker via the X-Mock-Scenario header. */
+export type MockPaymentScenario = 'success' | 'declined' | 'server-error' | 'slow'
 
 /**
  * Payment statements envelope response
@@ -178,27 +182,20 @@ class HTTPClient {
     }
   }
 
-  private async handleResponse<T>(response: Response): Promise<T> {
+  private handleResponse<T>(response: Response, bodyText: string): T {
     if (!response.ok) {
-      let errorText: string
-      try {
-        errorText = await response.text()
-      } catch (error) {
-        errorText = `Unable to read error response: ${error instanceof Error ? error.message : 'Unknown error'}`
-      }
       throw new APIError(
-        `HTTP ${response.status}: ${errorText}`,
+        `HTTP ${response.status}: ${bodyText}`,
         response.status,
         this.mapStatusToErrorCode(response.status)
       )
     }
 
     try {
-      const data = await response.json()
       // Note: Type assertion here is necessary as JSON.parse returns 'any'
       // Actual runtime validation happens in extractDataFromResponse()
       // for critical response types (BillingStatement, PaymentResult)
-      return data as T
+      return JSON.parse(bodyText) as T
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
       throw new APIError(
@@ -207,6 +204,80 @@ class HTTPClient {
         ErrorCode.API_ERROR
       )
     }
+  }
+
+  private async request<T>(
+    method: 'GET' | 'POST',
+    endpoint: string,
+    headers: Record<string, string>,
+    body?: unknown
+  ): Promise<T> {
+    const { controller, cleanup } = this.createAbortController()
+    const url = `${this.baseUrl}${endpoint}`
+    const requestHeaders: Record<string, string> =
+      body === undefined ? { ...headers } : { [API_CONFIG.HEADERS.CONTENT_TYPE]: 'application/json', ...headers }
+    const requestBody = body === undefined ? undefined : JSON.stringify(body)
+    const startedAt = new Date()
+    const started = performance.now()
+    let response: Response | undefined
+    let bodyText: string | undefined
+
+    try {
+      response = await fetch(url, {
+        method,
+        headers: requestHeaders,
+        body: requestBody,
+        signal: controller.signal,
+      })
+      try {
+        bodyText = await response.text()
+      } catch (error) {
+        bodyText = `Unable to read response body: ${error instanceof Error ? error.message : 'Unknown error'}`
+      }
+      this.log(startedAt, started, method, url, requestHeaders, requestBody, response, bodyText)
+      return this.handleResponse<T>(response, bodyText)
+    } catch (error) {
+      if (error instanceof APIError) throw error
+      const isTimeout = error instanceof Error && error.name === 'AbortError'
+      const networkError = new NetworkError(isTimeout ? 'Request timeout' : 'Network request failed', error)
+      this.log(startedAt, started, method, url, requestHeaders, requestBody, response, bodyText, networkError.message)
+      throw networkError
+    } finally {
+      cleanup()
+    }
+  }
+
+  private log(
+    startedAt: Date,
+    started: number,
+    method: 'GET' | 'POST',
+    url: string,
+    requestHeaders: Record<string, string>,
+    requestBody: string | undefined,
+    response: Response | undefined,
+    responseBody: string | undefined,
+    error?: string
+  ): void {
+    const responseHeaders: Record<string, string> = {}
+    if (response) {
+      for (const name of INSPECTED_RESPONSE_HEADERS) {
+        const value = response.headers.get(name)
+        if (value) responseHeaders[name] = value
+      }
+    }
+    recordExchange({
+      id: `${startedAt.getTime()}-${Math.round(started)}`,
+      startedAt,
+      method,
+      url,
+      requestHeaders,
+      requestBody,
+      status: response?.status,
+      responseHeaders,
+      responseBody,
+      durationMs: Math.round(performance.now() - started),
+      error,
+    })
   }
 
   /**
@@ -226,49 +297,11 @@ class HTTPClient {
     body: unknown,
     headers: Record<string, string> = {}
   ): Promise<T> {
-    const { controller, cleanup } = this.createAbortController()
-    try {
-      const response = await fetch(`${this.baseUrl}${endpoint}`, {
-        method: 'POST',
-        headers: {
-          [API_CONFIG.HEADERS.CONTENT_TYPE]: 'application/json',
-          ...headers,
-        },
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      })
-
-      return this.handleResponse<T>(response)
-    } catch (error) {
-      if (error instanceof APIError) throw error
-      if (error instanceof Error && error.name === 'AbortError') {
-        throw new NetworkError('Request timeout', error)
-      }
-      throw new NetworkError('Network request failed', error)
-    } finally {
-      cleanup()
-    }
+    return this.request<T>('POST', endpoint, headers, body)
   }
 
   async get<T>(endpoint: string, headers: Record<string, string> = {}): Promise<T> {
-    const { controller, cleanup } = this.createAbortController()
-    try {
-      const response = await fetch(`${this.baseUrl}${endpoint}`, {
-        method: 'GET',
-        headers,
-        signal: controller.signal,
-      })
-
-      return this.handleResponse<T>(response)
-    } catch (error) {
-      if (error instanceof APIError) throw error
-      if (error instanceof Error && error.name === 'AbortError') {
-        throw new NetworkError('Request timeout', error)
-      }
-      throw new NetworkError('Network request failed', error)
-    } finally {
-      cleanup()
-    }
+    return this.request<T>('GET', endpoint, headers)
   }
 }
 
@@ -351,16 +384,17 @@ export class BillingAPIClient {
   async processPayment(
     uuid: string,
     month: string,
-    request: PaymentRequest
+    request: PaymentRequest,
+    scenario: MockPaymentScenario = 'success'
   ): Promise<PaymentResult> {
     this.validatePaymentRequest(request)
 
     const endpoint = `${API_CONFIG.ENDPOINTS.PAYMENT}/${month}`
-    const response = await this.httpClient.post<ApiResponse<PaymentResult>>(
-      endpoint,
-      request,
-      { [API_CONFIG.HEADERS.UUID_HEADER]: uuid }
-    )
+    const headers: Record<string, string> = { [API_CONFIG.HEADERS.UUID_HEADER]: uuid }
+    if (scenario !== 'success') {
+      headers[API_CONFIG.HEADERS.MOCK_SCENARIO_HEADER] = scenario
+    }
+    const response = await this.httpClient.post<ApiResponse<PaymentResult>>(endpoint, request, headers)
 
     const data = this.extractDataFromResponse(response)
 
@@ -520,9 +554,10 @@ export const getPaymentStatement = async (uuid: string, month: string): Promise<
 export const processPayment = async (
   uuid: string,
   month: string,
-  request: PaymentRequest
+  request: PaymentRequest,
+  scenario: MockPaymentScenario = 'success'
 ): Promise<PaymentResult> => {
-  return billingAPI.processPayment(uuid, month, request)
+  return billingAPI.processPayment(uuid, month, request, scenario)
 }
 
 // ============================================================================

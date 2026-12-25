@@ -5,12 +5,14 @@
 
 'use client'
 
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useBilling } from '@/contexts/BillingContext'
 import { calculateBilling } from '@/lib/api/billing-api'
 import { ErrorCode } from '@/types/billing'
 import type { BillingInput, UsageInput, CreditInput, AdjustmentInput } from '@/types/billing'
 import { BILLING_FORM_DEFAULTS } from '@/constants/forms'
+import { buildRunUrl, inputFingerprint } from '@/lib/billing/runLink'
+import { getScenario } from '@/lib/billing/scenarios'
 import UsageInputSection from './sections/UsageInputSection'
 import CreditInputSection from './sections/CreditInputSection'
 import AdjustmentInputSection from './sections/AdjustmentInputSection'
@@ -21,10 +23,11 @@ import BasicInfoSection from './sections/BasicInfoSection'
 // ============================================================================
 
 interface BillingInputFormProps {
-  onComplete: () => void
+  /** Called whenever the form diverges from (or returns to) the last calculated input. */
+  onStaleChange?: (stale: boolean) => void
 }
 
-const BillingInputForm: React.FC<BillingInputFormProps> = ({ onComplete }) => {
+const BillingInputForm: React.FC<BillingInputFormProps> = ({ onStaleChange }) => {
   const { state, actions } = useBilling()
 
   // Basic info
@@ -40,11 +43,12 @@ const BillingInputForm: React.FC<BillingInputFormProps> = ({ onComplete }) => {
   const [usage, setUsage] = useState<UsageInput[]>([])
   const [credits, setCredits] = useState<CreditInput[]>([])
   const [adjustments, setAdjustments] = useState<AdjustmentInput[]>([])
+  const [copied, setCopied] = useState(false)
 
   // Track the last synced billingInput to detect external changes (e.g., history loads)
   const lastSyncedInputRef = useRef<BillingInput | null>(null)
 
-  // Sync form state with BillingContext when a history entry is loaded
+  // Sync form state with BillingContext when a history entry or preset is loaded
   // Uses ref to prevent infinite loops - only updates when billingInput reference changes
   // This pattern is intentional for syncing external state (history load) into form
   useEffect(() => {
@@ -68,7 +72,32 @@ const BillingInputForm: React.FC<BillingInputFormProps> = ({ onComplete }) => {
       setIsOverdue(billingInput.isOverdue ?? BILLING_FORM_DEFAULTS.IS_OVERDUE)
     }
   }, [state.billingInput])
-  const handleCalculate = async (): Promise<void> => {
+
+  const draft: BillingInput = useMemo(
+    () => ({ targetDate, uuid, billingGroupId, usage, credits, adjustments, unpaidAmount, isOverdue }),
+    [targetDate, uuid, billingGroupId, usage, credits, adjustments, unpaidAmount, isOverdue]
+  )
+
+  const stale = useMemo(
+    () =>
+      state.calculatedStatement !== null &&
+      state.billingInput !== null &&
+      inputFingerprint(draft) !== inputFingerprint(state.billingInput),
+    [draft, state.billingInput, state.calculatedStatement]
+  )
+
+  useEffect(() => {
+    onStaleChange?.(stale)
+  }, [stale, onStaleChange])
+
+  const invalidFields = useMemo(() => {
+    if (state.error?.code !== ErrorCode.VALIDATION_ERROR) return []
+    return [!uuid && 'uuid', !billingGroupId && 'billingGroupId', usage.length === 0 && 'usage'].filter(
+      Boolean
+    ) as string[]
+  }, [state.error, uuid, billingGroupId, usage.length])
+
+  const handleCalculate = useCallback(async (): Promise<void> => {
     // Validation
     if (!uuid || !billingGroupId) {
       actions.setError({
@@ -88,28 +117,19 @@ const BillingInputForm: React.FC<BillingInputFormProps> = ({ onComplete }) => {
 
     actions.setError(null)
 
-    const billingInput: BillingInput = {
-      targetDate,
-      uuid,
-      billingGroupId,
-      usage,
-      credits,
-      adjustments,
-      unpaidAmount,
-      isOverdue,
-    }
-
     try {
+      const scenario = getScenario(state.activeScenarioId)
+      const stillScenario = scenario && inputFingerprint(scenario.build()) === inputFingerprint(draft)
+      lastSyncedInputRef.current = draft
+      // Clear the previous statement/payment so history never pairs this input with an old result
+      actions.loadInput(draft, stillScenario ? scenario.id : null)
       actions.setCalculating(true)
-      actions.setBillingInput(billingInput)
 
       // Calculate billing via API
-      const statement = await calculateBilling(billingInput)
+      const statement = await calculateBilling(draft)
 
       actions.setCalculatedStatement(statement)
       actions.setCalculating(false)
-
-      onComplete()
     } catch (err) {
       actions.setCalculating(false)
       actions.setError({
@@ -117,21 +137,66 @@ const BillingInputForm: React.FC<BillingInputFormProps> = ({ onComplete }) => {
         message: err instanceof Error ? err.message : 'Failed to calculate billing',
       })
     }
-  }
+  }, [actions, billingGroupId, draft, usage.length, uuid, state.activeScenarioId])
+
+  const copyRunLink = useCallback(async () => {
+    await navigator.clipboard.writeText(buildRunUrl(draft))
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }, [draft])
+
+  // Keyboard shortcut (Ctrl/⌘+Enter) and command-palette events
+  const calculateRef = useRef(handleCalculate)
+  const copyRef = useRef(copyRunLink)
+  useEffect(() => {
+    calculateRef.current = handleCalculate
+    copyRef.current = copyRunLink
+  }, [handleCalculate, copyRunLink])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault()
+        void calculateRef.current()
+      }
+    }
+    const onCalculate = () => void calculateRef.current()
+    const onCopy = () => void copyRef.current()
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('billing:calculate', onCalculate)
+    window.addEventListener('billing:copy-run-link', onCopy)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('billing:calculate', onCalculate)
+      window.removeEventListener('billing:copy-run-link', onCopy)
+    }
+  }, [])
+
+  const blockedReason = !uuid || !billingGroupId
+    ? 'UUID and billing group are required'
+    : usage.length === 0
+      ? 'Needs at least one usage entry'
+      : null
 
   return (
-    <div className="kinfolk-card p-8 md:p-12 fade-in">
-      <h2 className="text-2xl font-kinfolk-serif mb-8">Billing Parameters</h2>
+    <div className="panel">
+      <div className="panel-header">
+        <h2 className="text-lg">Billing Parameters</h2>
+        <span className="eyebrow">request body</span>
+      </div>
 
-      {/* Error Display */}
-      {state.error && (
-        <div className="mb-8 p-4 bg-red-50 border border-red-200 text-red-800 text-sm">
-          {state.error.message}
-        </div>
-      )}
+      <div className="space-y-6 p-4 md:p-5">
+        {state.error && (
+          <div
+            id="form-error"
+            role="alert"
+            className="rounded-md border border-danger/40 bg-danger-soft px-3 py-2.5 text-sm text-danger"
+          >
+            <span className="mr-2 font-mono text-[11px] uppercase">{state.error.code}</span>
+            {state.error.message}
+          </div>
+        )}
 
-      {/* Form Sections */}
-      <div className="space-y-12">
         <BasicInfoSection
           targetDate={targetDate}
           setTargetDate={setTargetDate}
@@ -143,40 +208,47 @@ const BillingInputForm: React.FC<BillingInputFormProps> = ({ onComplete }) => {
           setUnpaidAmount={setUnpaidAmount}
           isOverdue={isOverdue}
           setIsOverdue={setIsOverdue}
+          invalidFields={invalidFields}
         />
 
-        <div className="kinfolk-divider" />
+        <UsageInputSection usage={usage} setUsage={setUsage} invalid={invalidFields.includes('usage')} />
 
-        <UsageInputSection
-          usage={usage}
-          setUsage={setUsage}
-        />
+        <CreditInputSection credits={credits} setCredits={setCredits} />
 
-        <div className="kinfolk-divider" />
-
-        <CreditInputSection
-          credits={credits}
-          setCredits={setCredits}
-        />
-
-        <div className="kinfolk-divider" />
-
-        <AdjustmentInputSection
-          adjustments={adjustments}
-          setAdjustments={setAdjustments}
-        />
+        <AdjustmentInputSection adjustments={adjustments} setAdjustments={setAdjustments} />
       </div>
 
-      {/* Calculate Button */}
-      <div className="mt-12 flex justify-center">
+      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 rounded-b-md border-t border-line bg-raised/95 px-4 py-3 backdrop-blur md:px-5">
         <button
+          type="button"
           data-testid="calculate-billing-btn"
           onClick={handleCalculate}
           disabled={state.isCalculating}
-          className="kinfolk-button disabled:opacity-50 disabled:cursor-not-allowed"
+          aria-describedby={blockedReason ? 'calculate-hint' : undefined}
+          className="btn-primary"
         >
-          {state.isCalculating ? 'Calculating...' : 'Calculate Billing'}
+          {state.isCalculating ? (
+            <>
+              <span className="spinner" aria-hidden="true" />
+              Calculating...
+            </>
+          ) : (
+            <>
+              Calculate Billing
+              <span className="kbd border-current/30 text-current opacity-70">Ctrl ↵</span>
+            </>
+          )}
         </button>
+        <button type="button" onClick={copyRunLink} className="btn-ghost btn-sm" title="Encodes the full input into a shareable URL">
+          {copied ? 'Link copied' : 'Copy run link'}
+        </button>
+        <p id="calculate-hint" className="ml-auto text-xs" aria-live="polite">
+          {stale ? (
+            <span className="badge-warning">inputs changed · re-run</span>
+          ) : blockedReason ? (
+            <span className="text-fg-muted">{blockedReason}</span>
+          ) : null}
+        </p>
       </div>
     </div>
   )

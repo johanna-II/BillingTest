@@ -7,7 +7,9 @@
 
 Production-grade usage-based billing platform demonstrating enterprise test automation and modern DevOps practices.
 
-**Quality:** 2,578 automated tests | 99.8% pass rate | 82% coverage | SonarQube A+
+**Quality:** 2,610 automated tests (2,592 pytest + 18 Cypress) | 7 CI workflows | live dashboard at [/quality](https://web-blue-theta-35.vercel.app/quality)
+
+**Live:** [Test bench](https://web-blue-theta-35.vercel.app) · [Edge-case suite](https://web-blue-theta-35.vercel.app/scenarios) · [API reference](https://web-blue-theta-35.vercel.app/api-reference) · API `https://billing-api.janetheglory.workers.dev`
 
 ---
 
@@ -18,11 +20,11 @@ Cloud billing system for **usage-based pricing** (compute, storage, network) wit
 | Component | Technology | Purpose |
 |-----------|-----------|---------|
 | **Backend** | Python 3.12, DDD | Billing engine, business logic |
-| **Frontend** | Next.js 14, TypeScript | Interactive UI, billing calculator |
+| **Frontend** | Next.js 16, TypeScript | API test bench: scenarios, inspector, expected-vs-actual |
 | **Edge API** | Cloudflare Workers | Serverless API (100k req/day free) |
-| **Testing** | pytest, k6, Pact | 2,578 tests, 6 categories, < 5min CI |
+| **Testing** | pytest, Cypress, k6, Pact | 2,610 tests across 6 layers |
 
-**Key Achievement:** 99.8% test reliability with modern tooling (k6, pip-audit, type-safe Python ↔ TypeScript)
+**Approach:** every billing rule is pinned three ways: hand-computed golden values, an independent oracle, and the live API. The [edge-case suite](https://web-blue-theta-35.vercel.app/scenarios) fails on any disagreement.
 
 ---
 
@@ -55,16 +57,19 @@ cd web && npm install && npm run dev
 
 ## Test Results
 
-| Category | Tests | Pass Rate | Coverage | Tools |
-|----------|-------|-----------|----------|-------|
-| **Unit** | 850 | 100% | 95% | pytest, pytest-mock |
-| **Integration** | 1,200 | 99.9% | 85% | Mock Server, Docker |
-| **Performance** | 26 | 100% | 100% | k6, pytest-benchmark |
-| **Contract** | 5 | Skipped* | N/A | Pact v3 |
-| **Security** | Auto | 100% | N/A | pip-audit, bandit |
-| **Total** | **2,578** | **99.8%** | **82%** | **< 5min pipeline** |
+Collected test cases per layer (`pytest --collect-only`; regenerate with `python scripts/collect_quality.py`):
 
-*Contract tests require Pact Broker (optional setup)
+| Layer | Tests | Tools |
+|-------|------:|-------|
+| **Unit** | 2,475 | pytest, pytest-mock, Hypothesis |
+| **Integration** | 75 | Flask mock server |
+| **Contract** | 9 | Pact v3, OpenAPI ↔ Worker route drift guard |
+| **Performance** | 22 | pytest-benchmark (+ 3 k6 scripts) |
+| **Security** | 11 | pytest (+ pip-audit, bandit in CI) |
+| **E2E** | 18 | Cypress (incl. the golden scenario suite; 6 AI-generated per PR) |
+| **Total** | **2,610** | |
+
+Latest CI result per workflow is shown live on the [/quality](https://web-blue-theta-35.vercel.app/quality) page.
 
 ---
 
@@ -84,12 +89,12 @@ cd web && npm install && npm run dev
 
 | Capability | Implementation |
 |------------|----------------|
-| **Test Automation** | 2,578 tests across 6 categories (unit, integration, contract, performance, security, E2E) |
+| **Test Automation** | 2,610 tests across 6 layers (unit, integration, contract, performance, security, E2E) |
 | **Parallel Execution** | pytest-xdist with 8 workers (75% time reduction) |
 | **Performance Testing** | k6 load tests (smoke: 1 VU, load: 100 VUs, stress: 400 VUs) + pytest-benchmark |
 | **Contract Testing** | Pact v3 consumer-driven contracts for API compatibility |
 | **Mock Server** | Flask-based with OpenAPI 3.0, 500 req/s throughput, realistic data |
-| **CI/CD** | 4 GitHub Actions workflows, parallel jobs, < 5min execution, quality gates |
+| **CI/CD** | 7 GitHub Actions workflows (CI, frontend, nightly E2E, k6, AI E2E generation, prod smoke, security) |
 
 ---
 
@@ -98,7 +103,7 @@ cd web && npm install && npm run dev
 | Layer | Technologies |
 |-------|-------------|
 | **Backend** | Python 3.12, Domain-Driven Design, TypedDict, OpenTelemetry, requests |
-| **Frontend** | Next.js 14, React 18, TypeScript 5.3, Tailwind CSS, Zustand, Motion |
+| **Frontend** | Next.js 16, React 19, TypeScript, Tailwind CSS v4, Zustand |
 | **Edge** | Cloudflare Workers, Hono, Wrangler CLI |
 | **Data** | PostgreSQL (production), In-memory (mock/testing) |
 | **Testing** | pytest + 8 plugins, k6, Pact v3, Docker, pytest-benchmark, React Testing Library |
@@ -127,9 +132,9 @@ BillingTest/
 │   ├── models/        # Domain entities
 │   └── services/      # Business logic
 ├── mock_server/       # Flask test server (500 req/s)
-├── tests/             # 2,578 comprehensive tests
-│   ├── unit/          # 850 unit tests
-│   ├── integration/   # 1,200 integration tests
+├── tests/             # 2,592 pytest cases
+│   ├── unit/          # 2,475 unit tests
+│   ├── integration/   # 75 integration tests
 │   ├── performance/   # k6 + pytest-benchmark
 │   ├── contracts/     # Pact consumer tests
 │   └── security/      # Security scans
@@ -243,25 +248,26 @@ k6 run tests/performance/load-test.js
 
 ## Quality Standards
 
-| Metric | Target | Current | Enforcement |
-|--------|--------|---------|-------------|
-| **Test Coverage** | ≥ 80% | 82% | Codecov fails PR if below |
-| **Test Pass Rate** | ≥ 99% | 99.8% | CI fails if < 99% |
-| **Flaky Tests** | < 1% | 0.27% | Monitored, auto-retry |
-| **Security Issues** | 0 critical/high | 0 | Weekly pip-audit + bandit |
-| **Code Complexity** | < 10 | Avg 7 | SonarQube monitoring |
-| **Type Coverage** | 100% | 100% | mypy strict mode |
+| Gate | Enforcement |
+|------|-------------|
+| **Coverage** | Uploaded to Codecov from CI |
+| **Spec drift** | `tests/contracts/test_openapi_drift.py` fails if `web/public/openapi.yaml` and the Worker routes diverge |
+| **Security** | pip-audit, bandit, secrets scan in `security.yml` |
+| **Types / lint** | mypy, ruff; ESLint and the `next build` type-check in `frontend-ci.yml` |
 
 ---
 
 ## CI/CD Workflows
 
-| Workflow | Trigger | Duration | Purpose |
-|----------|---------|----------|---------|
-| **ci.yml** | Every PR/push | 4.5 min | Unit, integration, coverage, quality |
-| **security.yml** | Weekly, on-demand | 2 min | pip-audit, bandit, secrets scan |
-| **performance-test.yml** | On-demand, weekly | Variable | k6 load testing (smoke/load/stress) |
-| **scheduled-tests.yml** | Daily 2 AM UTC | 10 min | Full regression suite |
+| Workflow | Purpose |
+|----------|---------|
+| **ci.yml** | Unit, contract, performance, security, integration suites |
+| **frontend-ci.yml** | Lint, type-check, build the Next.js app |
+| **nightly-e2e.yml** | Full Cypress regression across browsers |
+| **pr-e2e-auto.yml** | Generates a Cypress spec from the PR diff, runs it, commits it on pass |
+| **performance-test.yml** | k6 smoke / load / stress |
+| **production-smoke-tests.yml** | Smoke checks against the deployed stack |
+| **security.yml** | pip-audit, bandit, secrets scan |
 
 **Quality Gates:** All tests pass | Coverage ≥ 80% | Zero security issues | Type check pass
 

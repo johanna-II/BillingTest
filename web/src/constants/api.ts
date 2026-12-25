@@ -208,6 +208,7 @@ export const API_CONFIG = {
   HEADERS: {
     CONTENT_TYPE: 'Content-Type',
     UUID_HEADER: 'uuid',
+    MOCK_SCENARIO_HEADER: 'X-Mock-Scenario',
   },
   LATE_FEE: {
     RATE: 0.05,

@@ -8,17 +8,21 @@ import { useMemo, useCallback, memo, type Dispatch, type SetStateAction } from '
 import { CounterType } from '@/types/billing'
 import type { UsageInput } from '@/types/billing'
 import { generateUsageId, generateResourceId } from '@/lib/utils/id'
-import { INSTANCE_TYPES, getInstanceDescription } from '@/constants/instance-types'
-import { getCurrentLocale } from '@/lib/i18n/locale'
+import { INSTANCE_TYPES, getDisplayPrice } from '@/constants/instance-types'
+import { lineAmount } from '@/lib/billing/oracle'
+import SectionHeading from './SectionHeading'
 
 interface UsageInputSectionProps {
   usage: UsageInput[]
   setUsage: Dispatch<SetStateAction<UsageInput[]>>
+  invalid?: boolean
 }
 
-function UsageInputSection({ usage, setUsage }: Readonly<UsageInputSectionProps>) {
-  // Get locale once to avoid repeated calls during render
-  const currentLocale = useMemo(() => getCurrentLocale(), [])
+function UsageInputSection({ usage, setUsage, invalid = false }: Readonly<UsageInputSectionProps>) {
+  const subtotal = useMemo(
+    () => usage.reduce((sum, u) => sum + lineAmount(u.counterName, u.counterVolume), 0),
+    [usage]
+  )
 
   const addUsage = useCallback((): void => {
     const defaultInstance = INSTANCE_TYPES[0]
@@ -60,32 +64,49 @@ function UsageInputSection({ usage, setUsage }: Readonly<UsageInputSectionProps>
   }, [setUsage])
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="kinfolk-subheading">Usage Entries</h3>
-        <button onClick={addUsage} className="kinfolk-button-secondary text-xs py-2 px-6">
-          Add Usage
-        </button>
-      </div>
+    <section aria-labelledby="usage-heading">
+      <SectionHeading
+        id="usage-heading"
+        index="02"
+        title="Usage"
+        count={usage.length}
+        action={
+          <button type="button" onClick={addUsage} className="btn-secondary btn-sm">
+            + Add Usage
+          </button>
+        }
+      />
 
       {usage.length === 0 ? (
-        <p className="text-sm text-kinfolk-gray-500 text-center py-8">
-          No usage entries. Click "Add Usage" to get started.
+        <p
+          id="usage-empty"
+          className={`rounded-md border border-dashed px-4 py-5 text-sm ${
+            invalid ? 'border-danger text-danger' : 'border-line-strong text-fg-muted'
+          }`}
+        >
+          At least one usage entry is required. Add one, or load a scenario preset above.
         </p>
       ) : (
-        <div className="space-y-6">
-          {usage.map((item) => (
-            <div key={item.id} className="p-6 border border-kinfolk-gray-200 bg-white">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                <div className="md:col-span-2">
-                  <label htmlFor={`usage-instance-${item.id}`} className="kinfolk-label">
-                    Instance Type
+        <ul className="space-y-3">
+          {usage.map((item, index) => (
+            <li key={item.id} className="rounded-md border border-line bg-surface p-3">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="font-mono text-[11px] text-fg-muted">line {index}</span>
+                <span className="num text-xs text-fg-secondary">
+                  {item.counterVolume.toLocaleString()} × ₩{getDisplayPrice(item.counterName).toLocaleString()} ={' '}
+                  <span className="text-fg">₩{lineAmount(item.counterName, item.counterVolume).toLocaleString('ko-KR')}</span>
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
+                <div className="sm:col-span-4">
+                  <label htmlFor={`usage-instance-${item.id}`} className="field-label">
+                    Instance type
                   </label>
                   <select
                     id={`usage-instance-${item.id}`}
                     value={item.counterName}
                     onChange={(e) => updateInstanceType(item.id, e.target.value)}
-                    className="kinfolk-input"
+                    className="field field-mono"
                   >
                     {INSTANCE_TYPES.map((instance) => (
                       <option key={instance.value} value={instance.value}>
@@ -93,18 +114,16 @@ function UsageInputSection({ usage, setUsage }: Readonly<UsageInputSectionProps>
                       </option>
                     ))}
                   </select>
-                  <p className="text-xs text-kinfolk-gray-600 mt-1">
-                    {getInstanceDescription(item.counterName, currentLocale)}
-                  </p>
                 </div>
 
-                <div>
-                  <label htmlFor={`usage-volume-${item.id}`} className="kinfolk-label">
-                    Volume
+                <div className="sm:col-span-2">
+                  <label htmlFor={`usage-volume-${item.id}`} className="field-label">
+                    Volume <span className="font-normal text-fg-muted">· {item.counterUnit}</span>
                   </label>
                   <input
                     id={`usage-volume-${item.id}`}
                     type="number"
+                    inputMode="decimal"
                     value={item.counterVolume}
                     onChange={(e) => {
                       const inputValue = e.target.value
@@ -123,33 +142,28 @@ function UsageInputSection({ usage, setUsage }: Readonly<UsageInputSectionProps>
                       const clampedValue = Math.max(0, value)
                       updateUsage(item.id, 'counterVolume', clampedValue)
                     }}
-                    className="kinfolk-input"
+                    className="field num text-right"
                     min="0"
                     step="1"
                   />
-                  <p className="text-xs text-kinfolk-gray-600 mt-1">
-                    Unit: {item.counterUnit}
-                  </p>
                 </div>
 
-                <div>
-                  <label htmlFor={`usage-name-${item.id}`} className="kinfolk-label">
-                    Resource Name
+                <div className="sm:col-span-2">
+                  <label htmlFor={`usage-name-${item.id}`} className="field-label">
+                    Resource name
                   </label>
                   <input
                     id={`usage-name-${item.id}`}
                     type="text"
                     value={item.resourceName || ''}
                     onChange={(e) => updateUsage(item.id, 'resourceName', e.target.value)}
-                    className="kinfolk-input"
-                    placeholder="Optional"
+                    className="field"
+                    placeholder="optional"
                   />
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor={`usage-resource-${item.id}`} className="kinfolk-label">
+                <div className="sm:col-span-2">
+                  <label htmlFor={`usage-resource-${item.id}`} className="field-label">
                     Resource ID
                   </label>
                   <input
@@ -157,38 +171,48 @@ function UsageInputSection({ usage, setUsage }: Readonly<UsageInputSectionProps>
                     type="text"
                     value={item.resourceId}
                     onChange={(e) => updateUsage(item.id, 'resourceId', e.target.value)}
-                    className="kinfolk-input"
+                    className="field field-mono"
+                    spellCheck={false}
                   />
                 </div>
 
-                <div>
-                  <label htmlFor={`usage-appkey-${item.id}`} className="kinfolk-label">
-                    App Key
+                <div className="sm:col-span-2">
+                  <label htmlFor={`usage-appkey-${item.id}`} className="field-label">
+                    App key
                   </label>
                   <input
                     id={`usage-appkey-${item.id}`}
                     type="text"
                     value={item.appKey}
                     onChange={(e) => updateUsage(item.id, 'appKey', e.target.value)}
-                    className="kinfolk-input"
+                    className="field field-mono"
+                    spellCheck={false}
                   />
                 </div>
               </div>
 
-              {/* Remove button - full width for better layout */}
-              <div className="mt-4 flex justify-end">
+              <div className="mt-2 flex justify-end">
                 <button
+                  type="button"
                   onClick={() => removeUsage(item.id)}
-                  className="text-sm text-red-600 hover:text-red-800 uppercase tracking-widest"
+                  className="btn-danger-ghost"
+                  aria-label={`Remove usage line ${index}`}
                 >
                   Remove
                 </button>
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </div>
+
+      {usage.length > 0 && (
+        <p className="mt-2 flex justify-between px-1 text-xs text-fg-muted">
+          <span>Subtotal preview (oracle)</span>
+          <span className="num text-fg-secondary">₩{subtotal.toLocaleString('ko-KR')}</span>
+        </p>
+      )}
+    </section>
   )
 }
 

@@ -19,6 +19,8 @@ interface BillingState {
   readonly isCalculating: boolean
   readonly isProcessingPayment: boolean
   readonly error: CalculationError | null
+  /** Preset the current input was loaded from, if any. */
+  readonly activeScenarioId: string | null
 }
 
 // ============================================================================
@@ -32,6 +34,8 @@ type BillingAction =
   | { readonly type: 'SET_CALCULATING'; readonly payload: boolean }
   | { readonly type: 'SET_PROCESSING_PAYMENT'; readonly payload: boolean }
   | { readonly type: 'SET_ERROR'; readonly payload: CalculationError | null }
+  | { readonly type: 'LOAD_INPUT'; readonly payload: { readonly input: BillingInput; readonly scenarioId: string | null } }
+  | { readonly type: 'SET_ACTIVE_SCENARIO'; readonly payload: string | null }
   | { readonly type: 'RESET' }
 
 // ============================================================================
@@ -45,6 +49,9 @@ interface BillingActions {
   readonly setCalculating: (isCalculating: boolean) => void
   readonly setProcessingPayment: (isProcessing: boolean) => void
   readonly setError: (error: CalculationError | null) => void
+  /** Replace the form input and clear any statement/payment derived from the previous one. */
+  readonly loadInput: (input: BillingInput, scenarioId?: string | null) => void
+  readonly setActiveScenario: (scenarioId: string | null) => void
   readonly reset: () => void
 }
 
@@ -64,6 +71,7 @@ const INITIAL_STATE: BillingState = {
   isCalculating: false,
   isProcessingPayment: false,
   error: null,
+  activeScenarioId: null,
 }
 
 // ============================================================================
@@ -110,6 +118,22 @@ const billingReducer = (state: BillingState, action: BillingAction): BillingStat
         error: action.payload,
         isCalculating: false,
         isProcessingPayment: false,
+      }
+
+    case 'LOAD_INPUT':
+      return {
+        ...state,
+        billingInput: action.payload.input,
+        calculatedStatement: null,
+        paymentResult: null,
+        error: null,
+        activeScenarioId: action.payload.scenarioId,
+      }
+
+    case 'SET_ACTIVE_SCENARIO':
+      return {
+        ...state,
+        activeScenarioId: action.payload,
       }
 
     case 'RESET':
@@ -163,6 +187,14 @@ export const BillingProvider: React.FC<BillingProviderProps> = ({ children }) =>
 
       setError: (error: CalculationError | null) => {
         dispatch({ type: 'SET_ERROR', payload: error })
+      },
+
+      loadInput: (input: BillingInput, scenarioId: string | null = null) => {
+        dispatch({ type: 'LOAD_INPUT', payload: { input, scenarioId } })
+      },
+
+      setActiveScenario: (scenarioId: string | null) => {
+        dispatch({ type: 'SET_ACTIVE_SCENARIO', payload: scenarioId })
       },
 
       reset: () => {

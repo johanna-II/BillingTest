@@ -1,28 +1,89 @@
 /**
- * Home Page - Billing Calculator
- * KINFOLK inspired minimal design
+ * Playground — input, statement, inspector and assertions on one screen.
  */
 
 'use client'
 
-import React, { useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import BillingInputForm from '@/components/BillingInputForm'
 import StatementDisplay from '@/components/StatementDisplay'
 import PaymentSection from '@/components/PaymentSection'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
-import HistoryPanel from '@/components/HistoryPanel'
+import ScenarioBar from '@/components/ScenarioBar'
+import Inspector from '@/components/Inspector'
+import AssertionsPanel from '@/components/AssertionsPanel'
+import ComparisonView from '@/components/ComparisonView'
+import RunLog from '@/components/RunLog'
+import CiStatusChip from '@/components/CiStatusChip'
 import { useBilling } from '@/contexts/BillingContext'
 import { useHistoryStore } from '@/stores/historyStore'
+import { useExchangeLog } from '@/lib/api/exchangeLog'
+import { getScenario, SCENARIOS } from '@/lib/billing/scenarios'
+import { decodeRun } from '@/lib/billing/runLink'
+import { assertStatement, computeExpected, oracleExpectations } from '@/lib/billing/oracle'
+
+type Tab = 'statement' | 'inspector' | 'assertions' | 'compare'
 
 export default function HomePage() {
   const { state, actions } = useBilling()
-  const { getEntry, addEntry, updateEntry } = useHistoryStore()
-  const [activeSection, setActiveSection] = useState<'input' | 'statement' | 'payment'>('input')
+  const { history, getEntry, addEntry, updateEntry } = useHistoryStore()
+  const exchangeCount = useExchangeLog((s) => s.exchanges.length)
+  const [tab, setTab] = useState<Tab>('statement')
+  const [stale, setStale] = useState(false)
+  const [compareIds, setCompareIds] = useState<string[]>([])
 
   // Track last saved entry to prevent duplicates and enable payment updates
   const lastSavedRef = React.useRef<string | undefined>(undefined)
   const savedEntryIdRef = React.useRef<string | undefined>(undefined)
+
+  const loadScenario = useCallback(
+    (scenarioId: string) => {
+      const scenario = getScenario(scenarioId)
+      if (!scenario) return
+      lastSavedRef.current = undefined
+      savedEntryIdRef.current = undefined
+      actions.loadInput(scenario.build(), scenario.id)
+      setTab('statement')
+    },
+    [actions]
+  )
+
+  // Deep links: /?scenario=<id> loads a preset, /?run=<encoded> restores an exact input
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const scenarioId = params.get('scenario')
+    const run = params.get('run')
+    if (scenarioId) {
+      loadScenario(scenarioId)
+    } else if (run) {
+      const input = decodeRun(run)
+      if (input) actions.loadInput(input, null)
+    }
+  }, [actions, loadScenario])
+
+  useEffect(() => {
+    const onLoad = (e: Event) => loadScenario((e as CustomEvent<string>).detail)
+    window.addEventListener('billing:load-scenario', onLoad)
+    return () => window.removeEventListener('billing:load-scenario', onLoad)
+  }, [loadScenario])
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (state.isCalculating && tab === 'compare') setTab('statement')
+  }, [state.isCalculating, tab])
+
+  const resultsRef = React.useRef<HTMLDivElement>(null)
+  const statementId = state.calculatedStatement?.statementId
+  useEffect(() => {
+    const panel = resultsRef.current
+    if (!statementId || !panel) return
+    const top = panel.getBoundingClientRect().top
+    const headerHeight = document.querySelector('header')?.getBoundingClientRect().height ?? 0
+    if (top < headerHeight || top > window.innerHeight * 0.6) {
+      panel.scrollIntoView({ block: 'start' })
+    }
+  }, [statementId])
 
   const handleLoadHistoryEntry = (entryId: string): void => {
     const entry = getEntry(entryId)
@@ -40,26 +101,13 @@ export default function HomePage() {
         lastSavedRef.current = undefined
       }
 
-      // Restore billing input
-      actions.setBillingInput(entry.input)
-
-      // Restore calculated statement and navigate to appropriate section
+      // Restore billing input, statement and payment together
+      actions.loadInput(entry.input, null)
       if (entry.statement) {
         actions.setCalculatedStatement(entry.statement)
-
-        // Restore payment result if it exists, otherwise clear stale payment
-        if (entry.payment) {
-          actions.setPaymentResult(entry.payment)
-          setActiveSection('payment')
-        } else {
-          actions.setPaymentResult(null) // Clear stale payment state
-          setActiveSection('statement')
-        }
-      } else {
-        actions.setCalculatedStatement(null) // Clear stale statement
-        actions.setPaymentResult(null) // Clear stale payment
-        setActiveSection('input')
+        actions.setPaymentResult(entry.payment ?? null)
       }
+      setTab('statement')
     }
   }
 
@@ -112,139 +160,122 @@ export default function HomePage() {
     savedEntryIdRef.current = entryId
   }, [state.billingInput, state.calculatedStatement, state.paymentResult, addEntry, updateEntry])
 
+  const assertionSummary = useMemo(() => {
+    const statement = state.calculatedStatement
+    if (!statement || !state.billingInput) return null
+    const checks = assertStatement(oracleExpectations(computeExpected(state.billingInput)), statement)
+    const golden = getScenario(state.activeScenarioId)?.expected
+    if (golden) checks.push(...assertStatement(golden, statement))
+    return checks.every((c) => c.pass) ? 'pass' : 'fail'
+  }, [state.calculatedStatement, state.billingInput, state.activeScenarioId])
+
+  const compareEntries = useMemo(
+    () => compareIds.map((id) => history.find((e) => e.id === id)).filter((e) => e !== undefined),
+    [compareIds, history]
+  )
+
+  const toggleCompare = (entryId: string) => {
+    const adding = !compareIds.includes(entryId)
+    const next = adding ? [...compareIds, entryId] : compareIds.filter((id) => id !== entryId)
+    setCompareIds(next)
+    if (adding && next.length >= 2) setTab('compare')
+  }
+
+  const tabs: ReadonlyArray<{ id: Tab; label: string; meta?: React.ReactNode }> = [
+    { id: 'statement', label: 'Statement', meta: stale ? <span className="badge-warning">stale</span> : undefined },
+    { id: 'inspector', label: 'Inspector', meta: exchangeCount > 0 ? <span className="num text-[11px] text-fg-muted">{exchangeCount}</span> : undefined },
+    {
+      id: 'assertions',
+      label: 'Assertions',
+      meta: assertionSummary ? <span className={assertionSummary === 'pass' ? 'badge-success' : 'badge-danger'}>{assertionSummary}</span> : undefined,
+    },
+    { id: 'compare', label: 'Compare', meta: compareIds.length > 0 ? <span className="num text-[11px] text-fg-muted">{compareIds.length}</span> : undefined },
+  ]
+
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <Header />
 
-      <main className="flex-1">
-        {/* Hero Section */}
-        <section className="kinfolk-section bg-white">
-          <div className="kinfolk-container text-center">
-            <h1 className="kinfolk-heading mb-4 fade-in">
-              Billing Calculator
-            </h1>
-            <p className="kinfolk-subheading fade-in" style={{ animationDelay: '0.1s' }}>
-              Calculate · Test · Verify
-            </p>
-            <p className="kinfolk-body max-w-2xl mx-auto fade-in" style={{ animationDelay: '0.2s' }}>
-              Calculate billing with precision. Test scenarios with credits, adjustments,
-              and late fees. Verify payment processing through mock APIs.
-            </p>
+      <main id="main" className="flex-1">
+        <div className="container-wide space-y-4 py-6">
+          <section className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="eyebrow">§ Playground</p>
+              <h1 className="mt-1 text-3xl md:text-4xl">Billing API Test Bench</h1>
+              <p className="mt-2 max-w-2xl text-sm text-fg-secondary">
+                Every run hits the live Cloudflare Worker, is checked field by field against an independent oracle, and
+                is captured on the wire. Load an edge case, break the payment path, copy the run as a test.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <CiStatusChip />
+              <span className="badge-neutral">{SCENARIOS.length} presets</span>
+              <span className="badge-neutral">hono · workers</span>
+            </div>
+          </section>
+
+          <ScenarioBar activeId={state.activeScenarioId} onLoad={loadScenario} />
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <BillingInputForm onStaleChange={setStale} />
+            </div>
+
+            <div className="lg:col-span-7">
+              <div ref={resultsRef} className="panel scroll-mt-18 lg:sticky lg:top-18">
+                <div role="tablist" aria-label="Result views" className="flex overflow-x-auto border-b border-line px-2">
+                  {tabs.map((t) => (
+                    <button
+                      key={t.id}
+                      id={`tab-${t.id}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === t.id}
+                      aria-controls={`panel-${t.id}`}
+                      tabIndex={tab === t.id ? 0 : -1}
+                      onClick={() => setTab(t.id)}
+                      onKeyDown={(e) => {
+                        const index = tabs.findIndex((x) => x.id === tab)
+                        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                          e.preventDefault()
+                          const next = tabs[(index + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]
+                          setTab(next.id)
+                          document.getElementById(`tab-${next.id}`)?.focus()
+                        }
+                      }}
+                      className="tab"
+                    >
+                      {t.label}
+                      {t.meta}
+                    </button>
+                  ))}
+                </div>
+
+                <div
+                  id={`panel-${tab}`}
+                  role="tabpanel"
+                  aria-labelledby={`tab-${tab}`}
+                  className="lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto"
+                >
+                  {tab === 'statement' && (
+                    <>
+                      <StatementDisplay stale={stale} />
+                      <PaymentSection />
+                    </>
+                  )}
+                  {tab === 'inspector' && <Inspector />}
+                  {tab === 'assertions' && <AssertionsPanel />}
+                  {tab === 'compare' && <ComparisonView entries={compareEntries} />}
+                </div>
+              </div>
+            </div>
           </div>
-        </section>
 
-        <div className="kinfolk-divider" />
-
-        {/* Progress Indicator */}
-        <section className="kinfolk-container">
-          <div className="flex items-center justify-center space-x-2 md:space-x-4 mb-12">
-            <StepIndicator
-              number={1}
-              label="Input"
-              active={activeSection === 'input'}
-              completed={!!state.billingInput}
-              onClick={() => setActiveSection('input')}
-            />
-            <div className="w-8 h-px bg-kinfolk-gray-300" />
-            <StepIndicator
-              number={2}
-              label="Statement"
-              active={activeSection === 'statement'}
-              completed={!!state.calculatedStatement}
-              onClick={() => setActiveSection('statement')}
-              disabled={!state.calculatedStatement}
-            />
-            <div className="w-8 h-px bg-kinfolk-gray-300" />
-            <StepIndicator
-              number={3}
-              label="Payment"
-              active={activeSection === 'payment'}
-              completed={!!state.paymentResult}
-              onClick={() => setActiveSection('payment')}
-              disabled={!state.calculatedStatement}
-            />
-          </div>
-        </section>
-
-        {/* Main Content */}
-        <section className="kinfolk-container pb-24">
-          {activeSection === 'input' && <BillingInputForm onComplete={() => setActiveSection('statement')} />}
-          {activeSection === 'statement' && <StatementDisplay onProceedToPayment={() => setActiveSection('payment')} />}
-          {activeSection === 'payment' && <PaymentSection onBackToInput={() => setActiveSection('input')} />}
-        </section>
-
-        {/* History Panel */}
-        <HistoryPanel onLoadEntry={handleLoadHistoryEntry} />
+          <RunLog onLoadEntry={handleLoadHistoryEntry} selectedIds={compareIds} onToggleSelect={toggleCompare} />
+        </div>
       </main>
 
       <Footer />
     </div>
-  )
-}
-
-// Step Indicator Component
-interface StepIndicatorProps {
-  readonly number: number
-  readonly label: string
-  readonly active: boolean
-  readonly completed: boolean
-  readonly disabled?: boolean
-  readonly onClick: () => void
-}
-
-function StepIndicator({
-  number,
-  label,
-  active,
-  completed,
-  disabled = false,
-  onClick
-}: StepIndicatorProps) {
-  // Calculate step circle styles based on state
-  const getStepCircleStyles = (): string => {
-    if (completed) {
-      return 'bg-kinfolk-gray-900 text-white'
-    }
-    if (active) {
-      return 'border-2 border-kinfolk-gray-900 text-kinfolk-gray-900'
-    }
-    return 'border border-kinfolk-gray-300 text-kinfolk-gray-400'
-  }
-
-  // Calculate button styles to avoid opacity class conflicts
-  const getButtonStyles = (): string => {
-    if (disabled) {
-      return 'opacity-30 cursor-not-allowed'
-    }
-    if (active) {
-      return 'opacity-100 cursor-pointer hover:opacity-100'
-    }
-    return 'opacity-60 cursor-pointer hover:opacity-100'
-  }
-
-  const labelColor = active ? 'text-kinfolk-gray-900' : 'text-kinfolk-gray-500'
-
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className={`
-        flex flex-col items-center space-y-2 transition-opacity duration-300
-        ${getButtonStyles()}
-      `}
-    >
-      <div
-        className={`
-          w-12 h-12 rounded-full flex items-center justify-center
-          text-sm font-medium transition-colors duration-300
-          ${getStepCircleStyles()}
-        `}
-      >
-        {completed ? '✓' : number}
-      </div>
-      <span className={`text-xs uppercase tracking-widest ${labelColor}`}>
-        {label}
-      </span>
-    </button>
   )
 }

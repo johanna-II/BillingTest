@@ -1,487 +1,332 @@
 openapi: 3.0.3
 info:
   title: Billing API
-  description: API for billing system operations including contracts, credits, metering, and payments
-  version: 1.0.0
-  contact:
-    name: Billing Team
-    email: jane@janetheglory.org
-servers:
-  - url: http://localhost:3000/api
-    description: Next.js API Routes (Proxy) - Always Available
-  - url: http://localhost:5001
-    description: Mock Server (Direct) - Requires Mock Server Running
-  - url: https://billing-api.janetheglory.workers.dev
-    description: Production Server
+  version: 1.1.0
+  description: |
+    Stateless usage-based billing calculator deployed as a Cloudflare Worker (Hono).
 
+    Every response is wrapped in an envelope: `{ header: { isSuccessful, resultCode, resultMessage }, data }`.
+    Each path also answers without the `/api` prefix for local compatibility.
+
+    Responses carry `X-Request-Id` and `Server-Timing` headers.
+
+    The paths in this file are checked against the Worker's routes by
+    `tests/contracts/test_openapi_drift.py`.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+servers:
+  - url: https://billing-api.janetheglory.workers.dev
+    description: Production (Cloudflare Workers)
+  - url: http://localhost:8787
+    description: Local (wrangler dev)
 tags:
-  - name: contracts
-    description: Contract management operations
-  - name: credits
-    description: Credit and adjustment operations
-  - name: metering
-    description: Usage metering and measurement
-  - name: payments
-    description: Payment processing operations
-  - name: batch
-    description: Batch job operations
+  - name: Health
+  - name: Billing
+  - name: Payments
+security:
+  - uuidHeader: []
 
 paths:
-  /contracts/{contractId}:
+  /health:
     get:
-      tags:
-        - contracts
-      summary: Get contract details
-      operationId: getContract
-      parameters:
-        - name: contractId
-          in: path
-          required: true
-          description: Contract identifier
-          schema:
-            type: string
-            pattern: '^[0-9]+$'
-            example: "12345"
+      tags: [Health]
+      summary: Liveness check
+      operationId: getHealth
+      security: []
       responses:
         '200':
-          description: Contract details retrieved successfully
+          description: Worker is up
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Contract'
-        '404':
-          description: Contract not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          status: { type: string, example: healthy }
+                          timestamp: { type: string, format: date-time }
 
-  /credits:
+  /api/billing/admin/calculate:
     post:
-      tags:
-        - credits
-      summary: Create a new credit transaction
-      operationId: createCredit
+      tags: [Billing]
+      summary: Calculate a billing statement
+      description: |
+        Evaluation order: line amounts → subtotal → adjustments → `max(0, …)` → credits (in order) → VAT → unpaid + late fee.
+      operationId: calculateBilling
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreditRequest'
+              $ref: '#/components/schemas/BillingRequest'
+            examples:
+              happyPath:
+                summary: One month of c2.c8m8 with a 10% discount and a credit
+                value:
+                  targetDate: '2026-12-15T00:00:00.000Z'
+                  billingGroupId: bg-demo
+                  usage:
+                    - { counterName: compute.c2.c8m8, counterVolume: 720, counterUnit: HOURS }
+                  credits:
+                    - { type: FREE, amount: 50000 }
+                  adjustments:
+                    - { type: DISCOUNT, method: RATE, value: 10 }
       responses:
-        '201':
-          description: Credit created successfully
+        '200':
+          description: Calculated statement
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Credit'
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Statement'
         '400':
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ValidationError'
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/ServerError'
 
-  /metering:
+  /api/billing/payments/{month}/statements:
     get:
-      tags:
-        - metering
-      summary: Get metering data
-      operationId: getMeteringData
+      tags: [Billing]
+      summary: Statement stub for a month
+      description: The Worker is stateless; this returns a zero-amount PENDING statement shaped like a real one.
+      operationId: getStatements
       parameters:
-        - name: project_id
-          in: query
-          required: true
-          description: Project identifier
-          schema:
-            type: string
-            example: "PROJ001"
-        - name: month
-          in: query
-          required: true
-          description: Month in YYYY-MM format
-          schema:
-            type: string
-            pattern: '^\d{4}-\d{2}$'
-            example: "2025-01"
+        - $ref: '#/components/parameters/Month'
       responses:
         '200':
-          description: Metering data retrieved successfully
+          description: Statements for the month
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MeteringData'
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          paymentGroupId: { type: string, example: PG-demo-use }
+                          paymentStatus: { $ref: '#/components/schemas/PaymentStatus' }
+                          statements:
+                            type: array
+                            items: { $ref: '#/components/schemas/Statement' }
+        '500':
+          $ref: '#/components/responses/ServerError'
 
-  /payments/{paymentId}:
-    patch:
-      tags:
-        - payments
-      summary: Update payment status
-      operationId: updatePaymentStatus
-      parameters:
-        - name: paymentId
-          in: path
-          required: true
-          description: Payment identifier
-          schema:
-            type: string
-            example: "PAY001"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PaymentStatusUpdate'
-      responses:
-        '200':
-          description: Payment updated successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Payment'
-
-  /batch/jobs:
+  /api/billing/payments/{month}:
     post:
-      tags:
-        - batch
-      summary: Create a new batch job
-      operationId: createBatchJob
+      tags: [Payments]
+      summary: Process a mock payment
+      operationId: processPayment
+      parameters:
+        - $ref: '#/components/parameters/Month'
+        - name: X-Mock-Scenario
+          in: header
+          required: false
+          description: |
+            Opt-in fault injection. Omit for the default success path.
+            - `declined`: 200 with `status: FAILED` and `errorMessage`
+            - `server-error`: 500 error envelope
+            - `slow`: success after a 3 s delay
+          schema:
+            type: string
+            enum: [declined, server-error, slow]
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/BatchJobRequest'
-      responses:
-        '202':
-          description: Batch job accepted for processing
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/BatchJobResponse'
-
-  /batch/jobs/{jobId}/status:
-    get:
-      tags:
-        - batch
-      summary: Get batch job status
-      operationId: getBatchJobStatus
-      parameters:
-        - name: jobId
-          in: path
-          required: true
-          description: Batch job identifier
-          schema:
-            type: string
-            format: uuid
+              type: object
+              properties:
+                paymentGroupId: { type: string, example: PG-demo }
+                amount: { type: integer, minimum: 0, example: 314424 }
       responses:
         '200':
-          description: Batch job status retrieved
+          description: 'Payment result (check `data.status`; `declined` returns FAILED with 200)'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/BatchJobStatus'
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PaymentResult'
+        '500':
+          $ref: '#/components/responses/ServerError'
 
 components:
+  securitySchemes:
+    uuidHeader:
+      type: apiKey
+      in: header
+      name: uuid
+      description: Caller identifier echoed into the statement. Not a secret; any string works.
+
+  parameters:
+    Month:
+      name: month
+      in: path
+      required: true
+      schema: { type: string, pattern: '^\d{4}-\d{2}$', example: '2026-12' }
+
+  responses:
+    ValidationError:
+      description: Invalid input (unknown enum, negative value, bad JSON or date)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example:
+            header: { isSuccessful: false, resultCode: -1, resultMessage: 'Invalid value: -5. Must be a non-negative number (>= 0).' }
+    ServerError:
+      description: 'Unexpected failure, or `X-Mock-Scenario: server-error`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
   schemas:
-    Contract:
+    ResponseHeader:
       type: object
-      required:
-        - id
-        - status
-        - customer
-        - items
-        - created_at
+      required: [isSuccessful, resultCode, resultMessage]
       properties:
-        id:
-          type: string
-          description: Contract identifier
-          example: "12345"
-        status:
-          type: string
-          enum: [ACTIVE, INACTIVE, PENDING]
-          description: Contract status
-        customer:
-          $ref: '#/components/schemas/Customer'
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/ContractItem'
-        created_at:
-          type: string
-          format: date-time
-          description: Contract creation timestamp
-
-    Customer:
+        isSuccessful: { type: boolean }
+        resultCode: { type: integer, example: 0 }
+        resultMessage: { type: string, example: SUCCESS }
+    SuccessEnvelope:
       type: object
-      required:
-        - id
-        - name
-        - email
+      required: [header, data]
       properties:
-        id:
-          type: string
-          example: "CUST001"
-        name:
-          type: string
-          example: "Test Customer"
-        email:
-          type: string
-          format: email
-          example: "test@example.com"
-
-    ContractItem:
+        header: { $ref: '#/components/schemas/ResponseHeader' }
+        data: { type: object }
+    ErrorEnvelope:
       type: object
-      required:
-        - id
-        - description
-        - quantity
-        - unit_price
+      required: [header]
       properties:
-        id:
-          type: string
-          example: "ITEM001"
-        description:
-          type: string
-          example: "Compute Instance"
-        quantity:
-          type: integer
-          minimum: 1
-          example: 1
-        unit_price:
-          type: number
-          format: double
-          minimum: 0
-          example: 100.0
+        header: { $ref: '#/components/schemas/ResponseHeader' }
 
-    CreditRequest:
+    BillingRequest:
       type: object
-      required:
-        - customer_id
-        - amount
-        - currency
       properties:
-        customer_id:
-          type: string
-          example: "CUST001"
-        amount:
-          type: number
-          format: double
-          minimum: 0.01
-          example: 500.0
-        currency:
-          type: string
-          pattern: '^[A-Z]{3}$'
-          example: "USD"
-        description:
-          type: string
-          example: "Monthly credit"
-        type:
-          type: string
-          enum: [ADJUSTMENT, REFUND, BONUS]
-          default: ADJUSTMENT
-
-    Credit:
-      allOf:
-        - $ref: '#/components/schemas/CreditRequest'
-        - type: object
-          required:
-            - id
-            - status
-            - created_at
-          properties:
-            id:
-              type: string
-              format: uuid
-              example: "550e8400-e29b-41d4-a716-446655440000"
-            status:
-              type: string
-              enum: [PENDING, APPROVED, REJECTED]
-              example: "APPROVED"
-            created_at:
-              type: string
-              format: date-time
-
-    MeteringData:
-      type: object
-      required:
-        - project_id
-        - period
-        - usage
-        - total_cost
-      properties:
-        project_id:
-          type: string
-          example: "PROJ001"
-        period:
-          type: object
-          properties:
-            start:
-              type: string
-              format: date-time
-            end:
-              type: string
-              format: date-time
+        uuid: { type: string, description: Used when the `uuid` header is absent }
+        billingGroupId: { type: string }
+        targetDate: { type: string, format: date-time, description: Month is taken from the UTC year-month }
+        unpaidAmount: { type: integer, minimum: 0, default: 0 }
+        isOverdue: { type: boolean, default: false, description: Applies a 5% late fee when unpaidAmount > 0 }
         usage:
           type: array
-          items:
-            $ref: '#/components/schemas/UsageItem'
-        total_cost:
-          type: number
-          format: double
-          minimum: 0
-
+          items: { $ref: '#/components/schemas/UsageItem' }
+        credits:
+          type: array
+          description: Applied in order until the charge reaches zero
+          items: { $ref: '#/components/schemas/CreditItem' }
+        adjustments:
+          type: array
+          items: { $ref: '#/components/schemas/AdjustmentItem' }
     UsageItem:
       type: object
-      required:
-        - resource_type
-        - resource_id
-        - quantity
-        - unit
-        - cost
+      required: [counterName, counterVolume, counterUnit]
       properties:
-        resource_type:
+        counterName:
           type: string
-          example: "compute"
-        resource_id:
-          type: string
-          example: "vm-001"
-        quantity:
-          type: number
-          format: double
-          example: 744.0
-        unit:
-          type: string
-          example: "hours"
-        cost:
-          type: number
-          format: double
-          example: 74.40
-
-    PaymentStatusUpdate:
+          description: Unknown names are priced at ₩100 per unit
+          example: compute.c2.c8m8
+          enum: [compute.c2.c8m8, compute.g2.t4.c8m64, storage.volume.ssd, network.floating_ip]
+        counterVolume: { type: number, minimum: 0, example: 720 }
+        counterUnit: { type: string, example: HOURS }
+        counterType: { type: string, enum: [DELTA, GAUGE, CUMULATIVE], default: DELTA }
+        resourceId: { type: string }
+        resourceName: { type: string }
+        projectId: { type: string }
+        appKey: { type: string }
+    CreditItem:
       type: object
-      required:
-        - status
+      required: [type, amount]
       properties:
-        status:
-          type: string
-          enum: [PENDING, PROCESSING, COMPLETED, FAILED]
-        transaction_id:
-          type: string
-          example: "TXN123456"
-        completed_at:
-          type: string
-          format: date-time
-
-    Payment:
+        type: { type: string, enum: [FREE, PAID, PROMOTIONAL] }
+        amount: { type: integer, minimum: 0 }
+        name: { type: string }
+        campaignId: { type: string }
+        creditCode: { type: string }
+    AdjustmentItem:
       type: object
-      required:
-        - payment_id
-        - status
-        - amount
-        - currency
+      required: [type, method, value]
       properties:
-        payment_id:
-          type: string
-          example: "PAY001"
-        status:
-          type: string
-          enum: [PENDING, PROCESSING, COMPLETED, FAILED]
-        transaction_id:
-          type: string
-        amount:
-          type: number
-          format: double
-          example: 1000.0
-        currency:
-          type: string
-          example: "USD"
-        updated_at:
-          type: string
-          format: date-time
+        type: { type: string, enum: [DISCOUNT, SURCHARGE] }
+        method: { type: string, enum: [RATE, FIXED], description: 'RATE: percent of subtotal (floored). FIXED: won.' }
+        value: { type: number, minimum: 0 }
+        level: { type: string, enum: [BILLING_GROUP, PROJECT], default: BILLING_GROUP }
+        description: { type: string }
+        targetProjectId: { type: string }
 
-    BatchJobRequest:
+    Statement:
       type: object
-      required:
-        - job_type
-        - parameters
       properties:
-        job_type:
-          type: string
-          enum: [BILLING_CALCULATION, INVOICE_GENERATION, PAYMENT_PROCESSING]
-        parameters:
-          type: object
-          additionalProperties: true
-
-    BatchJobResponse:
+        statementId: { type: string }
+        uuid: { type: string }
+        billingGroupId: { type: string }
+        month: { type: string, example: '2026-12' }
+        currency: { type: string, example: KRW }
+        subtotal: { type: integer }
+        billingGroupDiscount: { type: integer }
+        adjustmentTotal: { type: integer, description: Negative for net discount }
+        creditApplied: { type: integer }
+        charge: { type: integer, description: 'After adjustments and credits, before VAT' }
+        vat: { type: integer }
+        unpaidAmount: { type: integer }
+        lateFee: { type: integer }
+        amount: { type: integer }
+        totalAmount: { type: integer }
+        status: { type: string, enum: [PENDING, PAID, OVERDUE, CANCELLED] }
+        lineItems:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              counterName: { type: string }
+              counterType: { type: string }
+              unit: { type: string }
+              quantity: { type: number }
+              unitPrice: { type: number, example: 397 }
+              amount: { type: integer }
+        appliedCredits:
+          type: array
+          items:
+            type: object
+            properties:
+              creditId: { type: string }
+              type: { type: string }
+              amountApplied: { type: integer }
+              remainingBalance: { type: integer }
+        appliedAdjustments:
+          type: array
+          items:
+            type: object
+            properties:
+              adjustmentId: { type: string }
+              type: { type: string }
+              description: { type: string }
+              amount: { type: integer }
+              level: { type: string }
+    PaymentStatus:
+      type: string
+      enum: [SUCCESS, FAILED, PENDING]
+    PaymentResult:
       type: object
-      required:
-        - job_id
-        - status
-        - created_at
       properties:
-        job_id:
-          type: string
-          format: uuid
-        status:
-          type: string
-          enum: [QUEUED, RUNNING, COMPLETED, FAILED]
-        created_at:
-          type: string
-          format: date-time
-
-    BatchJobStatus:
-      allOf:
-        - $ref: '#/components/schemas/BatchJobResponse'
-        - type: object
-          properties:
-            progress:
-              type: integer
-              minimum: 0
-              maximum: 100
-            message:
-              type: string
-            completed_at:
-              type: string
-              format: date-time
-
-    ErrorResponse:
-      type: object
-      required:
-        - error
-        - message
-        - code
-      properties:
-        error:
-          type: string
-          example: "NOT_FOUND"
-        message:
-          type: string
-          example: "Resource not found"
-        code:
-          type: integer
-          example: 404
-
-    ValidationError:
-      allOf:
-        - $ref: '#/components/schemas/ErrorResponse'
-        - type: object
-          properties:
-            field:
-              type: string
-              description: Field that failed validation
-              example: "amount"
-            details:
-              type: array
-              items:
-                type: string
-              description: Detailed validation errors
-
-  securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-
-security:
-  - bearerAuth: []
+        paymentId: { type: string }
+        paymentGroupId: { type: string }
+        status: { $ref: '#/components/schemas/PaymentStatus' }
+        amount: { type: integer }
+        method: { type: string, example: MOCK }
+        transactionDate: { type: string, format: date-time }
+        receiptUrl: { type: string, description: Present on success }
+        errorMessage: { type: string, description: Present when declined }

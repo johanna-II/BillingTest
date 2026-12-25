@@ -1,630 +1,285 @@
 /**
- * Documentation Page - KINFOLK Style
- * Features and frontend integration guide
+ * Documentation — test strategy first, then the rules the tests pin down.
  */
 
-'use client'
-
 import React from 'react'
+import Link from 'next/link'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
+import { CATEGORY_LABELS, SCENARIOS } from '@/lib/billing/scenarios'
+import { GITHUB_REPO } from '@/lib/github'
+
+const API_BASE = 'https://billing-api.janetheglory.workers.dev'
+
+const TOC = [
+  ['strategy', 'Test strategy'],
+  ['edge-cases', 'Edge-case catalog'],
+  ['rules', 'Billing rules'],
+  ['architecture', 'Architecture'],
+  ['endpoints', 'Endpoints'],
+  ['fault-injection', 'Fault injection'],
+  ['local', 'Run locally'],
+] as const
+
+const LAYERS = [
+  ['Unit', 'tests/unit', 'pytest + Hypothesis', 'Calculators, validators, payment state machine, property-based invariants'],
+  ['Integration', 'tests/integration', 'pytest + Flask mock', 'End-to-end billing workflows against the in-process mock server'],
+  ['Contract', 'tests/contracts', 'Pact', 'Consumer contracts for the billing API; OpenAPI ↔ Worker route drift guard'],
+  ['Performance', 'tests/performance', 'pytest, k6', 'Response-time budgets, concurrency, load/stress/smoke scripts'],
+  ['Security', 'tests/security', 'pytest', 'Injection, deserialization and auth hardening'],
+  ['E2E', 'web/cypress/e2e', 'Cypress', 'Browser flows, plus specs generated per PR from the diff'],
+] as const
+
+const RULES = [
+  ['Line amount', 'floor(volume × unitPrice₁₀₀ / 100)', 'Prices are stored in hundredths of a won (₩166.67 → 16667) to avoid float drift.'],
+  ['Subtotal', 'Σ line amounts', 'Unknown counters fall back to ₩100 per unit.'],
+  ['Adjustment', 'FIXED: value · RATE: floor(subtotal × value / 100)', 'DISCOUNT subtracts, SURCHARGE adds. Every RATE is computed on the original subtotal, not compounded.'],
+  ['Charge before credit', 'max(0, subtotal + adjustments)', 'A discount larger than the subtotal clamps to zero; it never goes negative.'],
+  ['Credits', 'applied in input order until charge = 0', 'Leftover balance stays on the credit; later credits are not touched.'],
+  ['VAT', 'floor(charge × 0.10)', 'Charged after credits, so credits reduce VAT too.'],
+  ['Late fee', 'floor(unpaid × 0.05) if overdue ∧ unpaid > 0', 'Unpaid balance alone (not overdue) carries no fee.'],
+  ['Total', 'charge + VAT + unpaid + late fee', 'Unpaid balance is not subject to VAT or credits.'],
+  ['Month', 'UTC year-month of targetDate', 'Avoids timezone month-boundary bugs (2024-02-01 in PST is still February).'],
+] as const
+
+const ENDPOINTS = [
+  ['GET', '/health', 'Liveness check'],
+  ['POST', '/api/billing/admin/calculate', 'Calculate a statement from usage, credits, adjustments'],
+  ['GET', '/api/billing/payments/{month}/statements', 'Statement stub for a month'],
+  ['POST', '/api/billing/payments/{month}', 'Mock payment (supports fault injection)'],
+] as const
+
+const CURL = `curl -s ${API_BASE}/api/billing/admin/calculate \\
+  -H 'Content-Type: application/json' \\
+  -H 'uuid: demo-user' \\
+  -d '{
+    "targetDate": "2026-12-15T00:00:00.000Z",
+    "billingGroupId": "bg-demo",
+    "usage": [{ "counterName": "compute.c2.c8m8", "counterVolume": 720, "counterUnit": "HOURS" }],
+    "credits": [{ "type": "FREE", "amount": 50000 }],
+    "adjustments": [{ "type": "DISCOUNT", "method": "RATE", "value": 10 }]
+  }'`
+
+const repoUrl = (path: string, kind: 'blob' | 'tree' = 'blob') => `https://github.com/${GITHUB_REPO}/${kind}/main/${path}`
+
+function Section({ id, index, title, children }: { id: string; index: number; title: string; children: React.ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-24 border-t border-line pt-8">
+      <p className="eyebrow">§{String(index).padStart(2, '0')}</p>
+      <h2 id={`${id}-heading`} className="mt-1 mb-4 text-2xl">{title}</h2>
+      {children}
+    </section>
+  )
+}
 
 export default function DocsPage() {
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <Header />
-
-      <main className="flex-1 bg-kinfolk-beige-50">
-        <div className="kinfolk-container py-16">
-          {/* Hero */}
-          <div className="mb-16 text-center">
-            <h1 className="text-4xl md:text-5xl font-kinfolk-serif mb-4">Documentation</h1>
-            <p className="text-lg text-kinfolk-gray-600">
-              Complete guide to the Billing Calculator
-            </p>
-          </div>
-
-          {/* Table of Contents */}
-          <div className="kinfolk-card p-8 mb-12">
-            <h2 className="kinfolk-subheading mb-6">Contents</h2>
-            <nav className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <a href="#overview" className="text-sm text-kinfolk-gray-700 hover:text-kinfolk-gray-900 transition-colors">
-                → Overview
-              </a>
-              <a href="#features" className="text-sm text-kinfolk-gray-700 hover:text-kinfolk-gray-900 transition-colors">
-                → Features
-              </a>
-              <a href="#getting-started" className="text-sm text-kinfolk-gray-700 hover:text-kinfolk-gray-900 transition-colors">
-                → Getting Started
-              </a>
-              <a href="#api-integration" className="text-sm text-kinfolk-gray-700 hover:text-kinfolk-gray-900 transition-colors">
-                → API Integration
-              </a>
-              <a href="#architecture" className="text-sm text-kinfolk-gray-700 hover:text-kinfolk-gray-900 transition-colors">
-                → System Architecture
-              </a>
-              <a href="#sequence-diagram" className="text-sm text-kinfolk-gray-700 hover:text-kinfolk-gray-900 transition-colors">
-                → Sequence Diagram
-              </a>
-              <a href="#billing-flow" className="text-sm text-kinfolk-gray-700 hover:text-kinfolk-gray-900 transition-colors">
-                → Billing Flow
-              </a>
-              <a href="#examples" className="text-sm text-kinfolk-gray-700 hover:text-kinfolk-gray-900 transition-colors">
-                → Code Examples
-              </a>
-            </nav>
-          </div>
-
-          {/* Overview */}
-          <section id="overview" className="mb-16">
-            <div className="kinfolk-card p-12">
-              <h2 className="text-3xl font-kinfolk-serif mb-6">Overview</h2>
-              <div className="space-y-4 text-kinfolk-gray-700 leading-relaxed">
-                <p>
-                  The Billing Calculator is a modern web application designed for calculating and testing
-                  complex billing scenarios. Built with Next.js, TypeScript, and a KINFOLK-inspired minimal design.
-                </p>
-                <p>
-                  It provides a comprehensive solution for managing usage-based billing, adjustments,
-                  credits, and payment processing with real-time calculations and PDF export capabilities.
-                </p>
-              </div>
+      <main id="main" className="flex-1">
+        <div className="container-wide grid grid-cols-1 gap-10 py-10 lg:grid-cols-[200px_minmax(0,1fr)]">
+          <nav aria-label="On this page" className="hidden lg:block">
+            <div className="sticky top-24">
+              <p className="eyebrow mb-3">On this page</p>
+              <ol className="space-y-2 text-sm">
+                {TOC.map(([id, label], i) => (
+                  <li key={id}>
+                    <a href={`#${id}`} className="text-fg-secondary hover:text-fg">
+                      <span className="num mr-2 text-fg-muted">{String(i + 1).padStart(2, '0')}</span>
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ol>
             </div>
-          </section>
+          </nav>
 
-          {/* Features */}
-          <section id="features" className="mb-16">
-            <div className="kinfolk-card p-12">
-              <h2 className="text-3xl font-kinfolk-serif mb-6">Features</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div>
-                  <h3 className="kinfolk-subheading mb-4">Core Features</h3>
-                  <ul className="space-y-3 text-sm text-kinfolk-gray-700">
-                    <li>✓ Usage-based billing calculation</li>
-                    <li>✓ Multiple instance types support</li>
-                    <li>✓ Adjustments (discounts & surcharges)</li>
-                    <li>✓ Credit management</li>
-                    <li>✓ Unpaid amount & late fee handling</li>
-                    <li>✓ VAT calculation (10%)</li>
-                  </ul>
-                </div>
-                <div>
-                  <h3 className="kinfolk-subheading mb-4">Advanced Features</h3>
-                  <ul className="space-y-3 text-sm text-kinfolk-gray-700">
-                    <li>✓ PDF statement export</li>
-                    <li>✓ Calculation history (50 entries)</li>
-                    <li>✓ Mock payment processing</li>
-                    <li>✓ Real-time calculations</li>
-                    <li>✓ Data visualization charts</li>
-                    <li>✓ Scenario comparison</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Getting Started */}
-          <section id="getting-started" className="mb-16">
-            <div className="kinfolk-card p-12">
-              <h2 className="text-3xl font-kinfolk-serif mb-6">Getting Started</h2>
-
-              <div className="mb-8">
-                <h3 className="kinfolk-subheading mb-4">1. Basic Information</h3>
-                <p className="text-sm text-kinfolk-gray-700 mb-4">
-                  Start by entering the basic billing information:
-                </p>
-                <ul className="space-y-2 text-sm text-kinfolk-gray-700 ml-4">
-                  <li>• <strong>Target Date</strong>: Billing month</li>
-                  <li>• <strong>UUID</strong>: Unique identifier for the billing entity</li>
-                  <li>• <strong>Billing Group ID</strong>: Group identifier</li>
-                  <li>• <strong>Unpaid Amount</strong>: Previous period unpaid balance</li>
-                  <li>• <strong>Is Overdue</strong>: Apply late fee (5%)</li>
-                </ul>
-              </div>
-
-              <div className="mb-8">
-                <h3 className="kinfolk-subheading mb-4">2. Add Usage Entries</h3>
-                <p className="text-sm text-kinfolk-gray-700 mb-4">
-                  Add resource usage with available instance types:
-                </p>
-                <div className="bg-kinfolk-beige-50 p-4 text-sm text-kinfolk-gray-700 space-y-2">
-                  <p>• <strong>compute.c2.c8m8</strong> - ₩397/hour</p>
-                  <p>• <strong>compute.g2.t4.c8m64</strong> - ₩166.67/hour</p>
-                  <p>• <strong>storage.volume.ssd</strong> - ₩100/GB/month</p>
-                  <p>• <strong>network.floating_ip</strong> - ₩25/hour</p>
-                </div>
-              </div>
-
-              <div className="mb-8">
-                <h3 className="kinfolk-subheading mb-4">3. Apply Adjustments (Optional)</h3>
-                <p className="text-sm text-kinfolk-gray-700 mb-4">
-                  Add discounts or surcharges:
-                </p>
-                <ul className="space-y-2 text-sm text-kinfolk-gray-700 ml-4">
-                  <li>• <strong>Type</strong>: DISCOUNT or SURCHARGE</li>
-                  <li>• <strong>Level</strong>: BILLING_GROUP or PROJECT</li>
-                  <li>• <strong>Method</strong>: RATE (%) or FIXED (amount)</li>
-                </ul>
-              </div>
-
-              <div>
-                <h3 className="kinfolk-subheading mb-4">4. Add Credits (Optional)</h3>
-                <p className="text-sm text-kinfolk-gray-700 mb-4">
-                  Apply credits to reduce billing amount:
-                </p>
-                <ul className="space-y-2 text-sm text-kinfolk-gray-700 ml-4">
-                  <li>• <strong>FREE</strong>: Free promotional credits</li>
-                  <li>• <strong>PAID</strong>: Pre-purchased credits</li>
-                  <li>• <strong>PROMOTIONAL</strong>: Campaign credits</li>
-                </ul>
-              </div>
-            </div>
-          </section>
-
-          {/* API Integration */}
-          <section id="api-integration" className="mb-16">
-            <div className="kinfolk-card p-12">
-              <h2 className="text-3xl font-kinfolk-serif mb-6">API Integration</h2>
-
-              <div className="mb-8">
-                <h3 className="kinfolk-subheading mb-4">Frontend API Client</h3>
-                <p className="text-sm text-kinfolk-gray-700 mb-4">
-                  The application uses Next.js API routes as a proxy to avoid CORS issues:
-                </p>
-                <pre className="bg-kinfolk-gray-900 text-white p-4 text-xs overflow-x-auto rounded">
-{`import { calculateBilling } from '@/lib/api/billing-api'
-
-// Calculate billing
-const statement = await calculateBilling({
-  targetDate: new Date('2025-01'),
-  uuid: 'test-uuid-001',
-  billingGroupId: 'bg-kr-test',
-  usage: [...],
-  credits: [...],
-  adjustments: [...],
-  unpaidAmount: 0,
-  isOverdue: false
-})`}
-                </pre>
-              </div>
-
-              <div className="mb-8">
-                <h3 className="kinfolk-subheading mb-4">Backend Endpoints</h3>
-                <div className="space-y-4">
-                  <div className="border-l-2 border-kinfolk-gray-900 pl-4">
-                    <p className="text-xs uppercase tracking-widest text-kinfolk-gray-600 mb-2">POST</p>
-                    <p className="text-sm font-mono text-kinfolk-gray-900 mb-2">/billing/meters</p>
-                    <p className="text-sm text-kinfolk-gray-700">Send metering data</p>
-                  </div>
-                  <div className="border-l-2 border-kinfolk-gray-900 pl-4">
-                    <p className="text-xs uppercase tracking-widest text-kinfolk-gray-600 mb-2">POST</p>
-                    <p className="text-sm font-mono text-kinfolk-gray-900 mb-2">/billing/admin/calculate</p>
-                    <p className="text-sm text-kinfolk-gray-700">Trigger billing calculation</p>
-                  </div>
-                  <div className="border-l-2 border-kinfolk-gray-900 pl-4">
-                    <p className="text-xs uppercase tracking-widest text-kinfolk-gray-600 mb-2">GET</p>
-                    <p className="text-sm font-mono text-kinfolk-gray-900 mb-2">/billing/payments/{'{month}'}/statements</p>
-                    <p className="text-sm text-kinfolk-gray-700">Fetch billing statement</p>
-                  </div>
-                  <div className="border-l-2 border-kinfolk-gray-900 pl-4">
-                    <p className="text-xs uppercase tracking-widest text-kinfolk-gray-600 mb-2">POST</p>
-                    <p className="text-sm font-mono text-kinfolk-gray-900 mb-2">/billing/payments/{'{month}'}</p>
-                    <p className="text-sm text-kinfolk-gray-700">Process payment</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* System Architecture */}
-          <section id="architecture" className="mb-16">
-            <div className="kinfolk-card p-12">
-              <h2 className="text-3xl font-kinfolk-serif mb-6">System Architecture</h2>
-
-              <div className="mb-8">
-                <h3 className="kinfolk-subheading mb-6">Architecture Diagram</h3>
-                <div className="bg-kinfolk-beige-50 p-8 border border-kinfolk-gray-200">
-                  <div className="space-y-6">
-                    {/* Frontend */}
-                    <div className="bg-white p-6 border-2 border-kinfolk-gray-900">
-                      <h4 className="text-sm font-bold mb-3 uppercase tracking-widest">Frontend (Next.js)</h4>
-                      <div className="grid grid-cols-3 gap-4 text-xs text-kinfolk-gray-700">
-                        <div className="p-3 bg-kinfolk-beige-50 border border-kinfolk-gray-200">
-                          <div className="font-medium mb-1">React Components</div>
-                          <div>UI Layer</div>
-                        </div>
-                        <div className="p-3 bg-kinfolk-beige-50 border border-kinfolk-gray-200">
-                          <div className="font-medium mb-1">Context API</div>
-                          <div>State Management</div>
-                        </div>
-                        <div className="p-3 bg-kinfolk-beige-50 border border-kinfolk-gray-200">
-                          <div className="font-medium mb-1">React Query</div>
-                          <div>Data Fetching</div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Arrow */}
-                    <div className="flex justify-center">
-                      <div className="text-2xl text-kinfolk-gray-400">↓</div>
-                    </div>
-
-                    {/* Next.js API Routes */}
-                    <div className="bg-white p-6 border-2 border-kinfolk-gray-700">
-                      <h4 className="text-sm font-bold mb-3 uppercase tracking-widest">Next.js API Routes (Proxy)</h4>
-                      <div className="text-xs text-kinfolk-gray-700">
-                        <div className="mb-2 font-medium">CORS 해결 및 요청 중계</div>
-                        <div className="font-mono bg-kinfolk-beige-50 p-2">/api/billing/*</div>
-                      </div>
-                    </div>
-
-                    {/* Arrow */}
-                    <div className="flex justify-center">
-                      <div className="text-2xl text-kinfolk-gray-400">↓</div>
-                    </div>
-
-                    {/* Backend */}
-                    <div className="bg-white p-6 border-2 border-kinfolk-gray-900">
-                      <h4 className="text-sm font-bold mb-3 uppercase tracking-widest">Backend (Flask Mock Server)</h4>
-                      <div className="grid grid-cols-4 gap-3 text-xs text-kinfolk-gray-700">
-                        <div className="p-3 bg-kinfolk-beige-50 border border-kinfolk-gray-200">
-                          <div className="font-medium mb-1">Metering</div>
-                          <div>Usage Data</div>
-                        </div>
-                        <div className="p-3 bg-kinfolk-beige-50 border border-kinfolk-gray-200">
-                          <div className="font-medium mb-1">Calculation</div>
-                          <div>Billing Logic</div>
-                        </div>
-                        <div className="p-3 bg-kinfolk-beige-50 border border-kinfolk-gray-200">
-                          <div className="font-medium mb-1">Statements</div>
-                          <div>Results</div>
-                        </div>
-                        <div className="p-3 bg-kinfolk-beige-50 border border-kinfolk-gray-200">
-                          <div className="font-medium mb-1">Payments</div>
-                          <div>Processing</div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Arrow */}
-                    <div className="flex justify-center">
-                      <div className="text-2xl text-kinfolk-gray-400">↓</div>
-                    </div>
-
-                    {/* Data Storage */}
-                    <div className="bg-white p-4 border border-kinfolk-gray-300">
-                      <h4 className="text-sm font-bold mb-2 uppercase tracking-widest">Data Storage</h4>
-                      <div className="text-xs text-kinfolk-gray-700">
-                        In-Memory Storage (Mock Server) / LocalStorage (History)
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Sequence Diagram */}
-          <section id="sequence-diagram" className="mb-16">
-            <div className="kinfolk-card p-12">
-              <h2 className="text-3xl font-kinfolk-serif mb-6">Sequence Diagram</h2>
-              <p className="text-sm text-kinfolk-gray-700 mb-8">
-                Complete billing calculation request flow
+          <div className="min-w-0 max-w-4xl space-y-10">
+            <header>
+              <h1 className="text-4xl md:text-5xl">Documentation</h1>
+              <p className="mt-3 max-w-2xl text-fg-secondary">
+                This project is a test bench for a usage-based billing API. The interesting part is not the calculator, it is how the
+                rules are pinned down: hand-computed golden cases, an independent oracle, contract tests, and CI that checks them on every
+                change.
               </p>
+            </header>
 
-              <div className="bg-kinfolk-beige-50 p-8 border border-kinfolk-gray-200 overflow-x-auto">
-                <div className="min-w-[900px]">
-                  {/* Actors Header */}
-                  <div className="grid grid-cols-4 gap-8 mb-12">
-                    <div className="text-center">
-                      <div className="w-32 h-20 mx-auto bg-kinfolk-gray-900 text-white flex items-center justify-center mb-4 border-2 border-kinfolk-gray-900">
-                        <span className="text-sm font-bold">User</span>
-                      </div>
-                    </div>
-                    <div className="text-center">
-                      <div className="w-32 h-20 mx-auto bg-kinfolk-gray-700 text-white flex items-center justify-center mb-4 border-2 border-kinfolk-gray-700">
-                        <span className="text-sm font-bold">Frontend</span>
-                      </div>
-                    </div>
-                    <div className="text-center">
-                      <div className="w-32 h-20 mx-auto bg-kinfolk-gray-700 text-white flex items-center justify-center mb-4 border-2 border-kinfolk-gray-700">
-                        <span className="text-sm font-bold">API Proxy</span>
-                      </div>
-                    </div>
-                    <div className="text-center">
-                      <div className="w-32 h-20 mx-auto bg-kinfolk-gray-900 text-white flex items-center justify-center mb-4 border-2 border-kinfolk-gray-900">
-                        <span className="text-sm font-bold">Backend</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Messages */}
-                  <div className="space-y-8">
-                    {/* 1. User -> Frontend */}
-                    <div className="grid grid-cols-4 gap-8 items-center">
-                      <div className="col-span-2 flex items-center">
-                        <div className="w-full border-t-2 border-kinfolk-gray-900 relative">
-                          <div className="absolute right-0 top-0 w-0 h-0 border-t-[6px] border-b-[6px] border-l-[8px] border-transparent border-l-kinfolk-gray-900 transform -translate-y-1/2"></div>
-                        </div>
-                      </div>
-                      <div className="col-span-2"></div>
-                      <div className="col-span-4 -mt-10 text-xs text-kinfolk-gray-700 bg-kinfolk-beige-50 inline-block px-3 py-1 border border-kinfolk-gray-300">
-                        1. Enter billing data
-                      </div>
-                    </div>
-
-                    {/* 2. Frontend -> API Proxy */}
-                    <div className="grid grid-cols-4 gap-8 items-center">
-                      <div></div>
-                      <div className="col-span-2 flex items-center">
-                        <div className="w-full border-t-2 border-kinfolk-gray-900 relative">
-                          <div className="absolute right-0 top-0 w-0 h-0 border-t-[6px] border-b-[6px] border-l-[8px] border-transparent border-l-kinfolk-gray-900 transform -translate-y-1/2"></div>
-                        </div>
-                      </div>
-                      <div></div>
-                      <div className="col-span-4 -mt-10 ml-[25%] text-xs text-kinfolk-gray-700 bg-kinfolk-beige-50 inline-block px-3 py-1 border border-kinfolk-gray-300">
-                        2. POST /api/billing/meters
-                      </div>
-                    </div>
-
-                    {/* 3. API Proxy -> Backend */}
-                    <div className="grid grid-cols-4 gap-8 items-center">
-                      <div className="col-span-2"></div>
-                      <div className="col-span-2 flex items-center">
-                        <div className="w-full border-t-2 border-kinfolk-gray-900 relative">
-                          <div className="absolute right-0 top-0 w-0 h-0 border-t-[6px] border-b-[6px] border-l-[8px] border-transparent border-l-kinfolk-gray-900 transform -translate-y-1/2"></div>
-                        </div>
-                      </div>
-                      <div className="col-span-4 -mt-10 ml-[50%] text-xs text-kinfolk-gray-700 bg-kinfolk-beige-50 inline-block px-3 py-1 border border-kinfolk-gray-300">
-                        3. Forward to backend
-                      </div>
-                    </div>
-
-                    {/* 4. Backend processes */}
-                    <div className="grid grid-cols-4 gap-8 items-center">
-                      <div className="col-span-3"></div>
-                      <div className="text-xs text-kinfolk-gray-700 bg-white p-3 border-2 border-kinfolk-gray-900 text-center">
-                        4. Store metering data
-                      </div>
-                    </div>
-
-                    {/* 5. Frontend -> API Proxy */}
-                    <div className="grid grid-cols-4 gap-8 items-center">
-                      <div></div>
-                      <div className="col-span-2 flex items-center">
-                        <div className="w-full border-t-2 border-kinfolk-gray-900 relative">
-                          <div className="absolute right-0 top-0 w-0 h-0 border-t-[6px] border-b-[6px] border-l-[8px] border-transparent border-l-kinfolk-gray-900 transform -translate-y-1/2"></div>
-                        </div>
-                      </div>
-                      <div></div>
-                      <div className="col-span-4 -mt-10 ml-[25%] text-xs text-kinfolk-gray-700 bg-kinfolk-beige-50 inline-block px-3 py-1 border border-kinfolk-gray-300">
-                        5. POST /admin/calculate
-                      </div>
-                    </div>
-
-                    {/* 6. API Proxy -> Backend */}
-                    <div className="grid grid-cols-4 gap-8 items-center">
-                      <div className="col-span-2"></div>
-                      <div className="col-span-2 flex items-center">
-                        <div className="w-full border-t-2 border-kinfolk-gray-900 relative">
-                          <div className="absolute right-0 top-0 w-0 h-0 border-t-[6px] border-b-[6px] border-l-[8px] border-transparent border-l-kinfolk-gray-900 transform -translate-y-1/2"></div>
-                        </div>
-                      </div>
-                      <div className="col-span-4 -mt-10 ml-[50%] text-xs text-kinfolk-gray-700 bg-kinfolk-beige-50 inline-block px-3 py-1 border border-kinfolk-gray-300">
-                        6. Calculate billing
-                      </div>
-                    </div>
-
-                    {/* 7. Frontend -> API Proxy */}
-                    <div className="grid grid-cols-4 gap-8 items-center">
-                      <div></div>
-                      <div className="col-span-2 flex items-center">
-                        <div className="w-full border-t-2 border-kinfolk-gray-900 relative">
-                          <div className="absolute right-0 top-0 w-0 h-0 border-t-[6px] border-b-[6px] border-l-[8px] border-transparent border-l-kinfolk-gray-900 transform -translate-y-1/2"></div>
-                        </div>
-                      </div>
-                      <div></div>
-                      <div className="col-span-4 -mt-10 ml-[25%] text-xs text-kinfolk-gray-700 bg-kinfolk-beige-50 inline-block px-3 py-1 border border-kinfolk-gray-300">
-                        7. GET /statements
-                      </div>
-                    </div>
-
-                    {/* 8. API Proxy -> Backend */}
-                    <div className="grid grid-cols-4 gap-8 items-center">
-                      <div className="col-span-2"></div>
-                      <div className="col-span-2 flex items-center">
-                        <div className="w-full border-t-2 border-kinfolk-gray-900 relative">
-                          <div className="absolute right-0 top-0 w-0 h-0 border-t-[6px] border-b-[6px] border-l-[8px] border-transparent border-l-kinfolk-gray-900 transform -translate-y-1/2"></div>
-                        </div>
-                      </div>
-                      <div className="col-span-4 -mt-10 ml-[50%] text-xs text-kinfolk-gray-700 bg-kinfolk-beige-50 inline-block px-3 py-1 border border-kinfolk-gray-300">
-                        8. Fetch statement
-                      </div>
-                    </div>
-
-                    {/* 9. Backend -> API Proxy (Return) */}
-                    <div className="grid grid-cols-4 gap-8 items-center">
-                      <div className="col-span-2"></div>
-                      <div className="col-span-2 flex items-center">
-                        <div className="w-full border-t-2 border-dashed border-kinfolk-gray-600 relative">
-                          <div className="absolute left-0 top-0 w-0 h-0 border-t-[6px] border-b-[6px] border-r-[8px] border-transparent border-r-kinfolk-gray-600 transform -translate-y-1/2"></div>
-                        </div>
-                      </div>
-                      <div className="col-span-4 -mt-10 ml-[50%] text-xs text-kinfolk-gray-700 bg-kinfolk-beige-50 inline-block px-3 py-1 border border-kinfolk-gray-300">
-                        9. Return statement
-                      </div>
-                    </div>
-
-                    {/* 10. API Proxy -> Frontend (Return) */}
-                    <div className="grid grid-cols-4 gap-8 items-center">
-                      <div></div>
-                      <div className="col-span-2 flex items-center">
-                        <div className="w-full border-t-2 border-dashed border-kinfolk-gray-600 relative">
-                          <div className="absolute left-0 top-0 w-0 h-0 border-t-[6px] border-b-[6px] border-r-[8px] border-transparent border-r-kinfolk-gray-600 transform -translate-y-1/2"></div>
-                        </div>
-                      </div>
-                      <div></div>
-                      <div className="col-span-4 -mt-10 ml-[25%] text-xs text-kinfolk-gray-700 bg-kinfolk-beige-50 inline-block px-3 py-1 border border-kinfolk-gray-300">
-                        10. Return to frontend
-                      </div>
-                    </div>
-
-                    {/* 11. Frontend -> User (Display) */}
-                    <div className="grid grid-cols-4 gap-8 items-center">
-                      <div className="col-span-2 flex items-center">
-                        <div className="w-full border-t-2 border-dashed border-kinfolk-gray-600 relative">
-                          <div className="absolute left-0 top-0 w-0 h-0 border-t-[6px] border-b-[6px] border-r-[8px] border-transparent border-r-kinfolk-gray-600 transform -translate-y-1/2"></div>
-                        </div>
-                      </div>
-                      <div className="col-span-2"></div>
-                      <div className="col-span-4 -mt-10 text-xs text-kinfolk-gray-700 bg-kinfolk-beige-50 inline-block px-3 py-1 border border-kinfolk-gray-300">
-                        11. Display statement
-                      </div>
-                    </div>
-                  </div>
-                </div>
+            <Section id="strategy" index={1} title="Test strategy">
+              <p className="mb-4 text-sm text-fg-secondary">
+                Six layers, each answering a different question. Live counts and the latest CI result per workflow are on the{' '}
+                <Link href="/quality" className="link">Quality</Link> page.
+              </p>
+              <div className="panel overflow-x-auto">
+                <table className="data-table">
+                  <caption className="sr-only">Test layers</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Layer</th>
+                      <th scope="col">Tooling</th>
+                      <th scope="col">What it pins down</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {LAYERS.map(([layer, path, tool, what]) => (
+                      <tr key={layer}>
+                        <td>
+                          <a href={repoUrl(path, 'tree')} target="_blank" rel="noopener noreferrer" className="font-medium hover:underline">{layer}</a>
+                          <div className="font-mono text-[11px] text-fg-muted">{path}</div>
+                        </td>
+                        <td className="whitespace-nowrap text-sm">{tool}</td>
+                        <td className="text-sm text-fg-secondary">{what}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            </div>
-          </section>
+              <h3 className="mt-6 mb-2 text-lg">Three sources of truth</h3>
+              <ol className="list-decimal space-y-1.5 pl-5 text-sm text-fg-secondary">
+                <li><strong className="text-fg">Golden values</strong>: totals worked out by hand for each edge case below.</li>
+                <li><strong className="text-fg">Oracle</strong>: an independent TypeScript re-implementation of the rules (<span className="font-mono text-[13px]">web/src/lib/billing/oracle.ts</span>).</li>
+                <li><strong className="text-fg">Live API</strong>: the deployed Cloudflare Worker.</li>
+              </ol>
+              <p className="mt-2 text-sm text-fg-secondary">
+                The <Link href="/scenarios" className="link">Scenarios</Link> suite runs every case against all three and fails on any disagreement,
+                so a bug in the oracle cannot silently confirm a bug in the API.
+              </p>
+            </Section>
 
-          {/* Billing Flow */}
-          <section id="billing-flow" className="mb-16">
-            <div className="kinfolk-card p-12">
-              <h2 className="text-3xl font-kinfolk-serif mb-6">Billing Flow</h2>
-
-              <div className="space-y-6">
-                <div className="flex items-start space-x-4">
-                  <div className="w-8 h-8 bg-kinfolk-gray-900 text-white flex items-center justify-center text-sm font-bold">1</div>
-                  <div className="flex-1">
-                    <h4 className="font-medium mb-2">Metering Data Collection</h4>
-                    <p className="text-sm text-kinfolk-gray-700">
-                      Usage data is sent to the backend with counter information (name, type, volume, unit)
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start space-x-4">
-                  <div className="w-8 h-8 bg-kinfolk-gray-900 text-white flex items-center justify-center text-sm font-bold">2</div>
-                  <div className="flex-1">
-                    <h4 className="font-medium mb-2">Calculation Trigger</h4>
-                    <p className="text-sm text-kinfolk-gray-700">
-                      Backend calculates subtotal based on usage, applies adjustments and credits
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start space-x-4">
-                  <div className="w-8 h-8 bg-kinfolk-gray-900 text-white flex items-center justify-center text-sm font-bold">3</div>
-                  <div className="flex-1">
-                    <h4 className="font-medium mb-2">Statement Generation</h4>
-                    <p className="text-sm text-kinfolk-gray-700">
-                      Complete statement with line items, adjustments, credits, unpaid amount, and late fee
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start space-x-4">
-                  <div className="w-8 h-8 bg-kinfolk-gray-900 text-white flex items-center justify-center text-sm font-bold">4</div>
-                  <div className="flex-1">
-                    <h4 className="font-medium mb-2">VAT & Final Amount</h4>
-                    <p className="text-sm text-kinfolk-gray-700">
-                      10% VAT is applied to calculate the final total amount due
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start space-x-4">
-                  <div className="w-8 h-8 bg-kinfolk-gray-900 text-white flex items-center justify-center text-sm font-bold">5</div>
-                  <div className="flex-1">
-                    <h4 className="font-medium mb-2">Payment Processing</h4>
-                    <p className="text-sm text-kinfolk-gray-700">
-                      Mock payment is processed and receipt is generated
-                    </p>
-                  </div>
-                </div>
+            <Section id="edge-cases" index={2} title="Edge-case catalog">
+              <div className="panel overflow-x-auto">
+                <table className="data-table">
+                  <caption className="sr-only">Scenario presets with golden totals</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Scenario</th>
+                      <th scope="col">Rule under test</th>
+                      <th scope="col" className="text-right">Golden total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {SCENARIOS.map((s) => (
+                      <tr key={s.id}>
+                        <td>
+                          <Link href={`/?scenario=${s.id}`} className="font-medium hover:underline">{s.title}</Link>
+                          <div className="mt-0.5"><span className="badge-neutral">{CATEGORY_LABELS[s.category]}</span></div>
+                        </td>
+                        <td className="text-sm text-fg-secondary">{s.rule}</td>
+                        <td className="num text-right">{s.expected.totalAmount === undefined ? '—' : `₩${s.expected.totalAmount.toLocaleString('ko-KR')}`}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            </div>
-          </section>
+            </Section>
 
-          {/* Code Examples */}
-          <section id="examples" className="mb-16">
-            <div className="kinfolk-card p-12">
-              <h2 className="text-3xl font-kinfolk-serif mb-6">Code Examples</h2>
-
-              <div className="mb-8">
-                <h3 className="kinfolk-subheading mb-4">React Hook Usage</h3>
-                <pre className="bg-kinfolk-gray-900 text-white p-4 text-xs overflow-x-auto rounded">
-{`import { useBillingCalculation } from '@/hooks/useBillingCalculation'
-
-function MyComponent() {
-  const { mutate: calculate, isLoading } = useBillingCalculation()
-
-  const handleCalculate = () => {
-    calculate(billingInput, {
-      onSuccess: (statement) => {
-        console.log('Statement:', statement)
-      },
-      onError: (error) => {
-        console.error('Error:', error)
-      }
-    })
-  }
-
-  return <button onClick={handleCalculate}>Calculate</button>
-}`}
-                </pre>
+            <Section id="rules" index={3} title="Billing rules">
+              <div className="panel overflow-x-auto">
+                <table className="data-table">
+                  <caption className="sr-only">Calculation rules in evaluation order</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Step</th>
+                      <th scope="col">Formula</th>
+                      <th scope="col">Note</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {RULES.map(([step, formula, note]) => (
+                      <tr key={step}>
+                        <th scope="row" className="whitespace-nowrap text-left font-medium">{step}</th>
+                        <td className="font-mono text-[13px]">{formula}</td>
+                        <td className="text-sm text-fg-secondary">{note}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
+              <h3 className="mt-6 mb-2 text-lg">Unit prices</h3>
+              <ul className="grid grid-cols-1 gap-x-6 gap-y-1 font-mono text-[13px] sm:grid-cols-2">
+                <li className="flex justify-between border-b border-line py-1"><span>compute.c2.c8m8</span><span className="num">₩397 / h</span></li>
+                <li className="flex justify-between border-b border-line py-1"><span>compute.g2.t4.c8m64</span><span className="num">₩166.67 / h</span></li>
+                <li className="flex justify-between border-b border-line py-1"><span>storage.volume.ssd</span><span className="num">₩100 / GB</span></li>
+                <li className="flex justify-between border-b border-line py-1"><span>network.floating_ip</span><span className="num">₩25 / h</span></li>
+              </ul>
+            </Section>
 
-              <div className="mb-8">
-                <h3 className="kinfolk-subheading mb-4">Context API Usage</h3>
-                <pre className="bg-kinfolk-gray-900 text-white p-4 text-xs overflow-x-auto rounded">
-{`import { useBilling, useCalculatedStatement } from '@/contexts/BillingContext'
+            <Section id="architecture" index={4} title="Architecture">
+              <pre className="code-block text-[12px] leading-relaxed" aria-label="Architecture diagram">{`Browser ── Next.js 16 (Vercel, static + client components)
+   │
+   │  fetch() directly, CORS allow-listed (*.vercel.app)
+   ▼
+Cloudflare Worker ── Hono · stateless · request-id + Server-Timing headers
+   https://billing-api.janetheglory.workers.dev
 
-function StatementComponent() {
-  const { actions } = useBilling()
-  const statement = useCalculatedStatement()
+Local / CI:  pytest ──► Flask mock server (in-process)   ·   wrangler dev :8787`}</pre>
+              <ul className="mt-4 space-y-1.5 text-sm text-fg-secondary">
+                <li>There is no server-side proxy; the browser calls the Worker directly, and every exchange is visible in the playground&apos;s Inspector tab.</li>
+                <li>The Worker is stateless: statements are computed per request and nothing is persisted.</li>
+                <li>Run history lives in <span className="font-mono text-[13px]">localStorage</span>; run links encode the full input in the URL.</li>
+              </ul>
+            </Section>
 
-  return (
-    <div>
-      {statement && (
-        <div>Total: {statement.totalAmount}</div>
-      )}
-    </div>
-  )
-}`}
-                </pre>
+            <Section id="endpoints" index={5} title="Endpoints">
+              <p className="mb-3 text-sm text-fg-secondary">
+                Base URL <span className="font-mono text-[13px]">{API_BASE}</span>. All responses use the envelope{' '}
+                <span className="font-mono text-[13px]">{'{ header: { isSuccessful, resultCode, resultMessage }, data }'}</span>. The paths also
+                answer without the <span className="font-mono text-[13px]">/api</span> prefix for local compatibility. Full schema in the{' '}
+                <Link href="/api-reference" className="link">API reference</Link>.
+              </p>
+              <div className="panel mb-4 divide-y divide-line">
+                {ENDPOINTS.map(([method, path, desc]) => (
+                  <div key={path + method} className="flex flex-wrap items-baseline gap-3 px-4 py-2.5">
+                    <span className={`w-12 font-mono text-[11px] font-semibold ${method === 'GET' ? 'text-accent' : 'text-success'}`}>{method}</span>
+                    <span className="font-mono text-[13px]">{path}</span>
+                    <span className="ml-auto text-xs text-fg-muted">{desc}</span>
+                  </div>
+                ))}
               </div>
+              <pre className="code-block text-[12px]">{CURL}</pre>
+            </Section>
 
-              <div>
-                <h3 className="kinfolk-subheading mb-4">PDF Export</h3>
-                <pre className="bg-kinfolk-gray-900 text-white p-4 text-xs overflow-x-auto rounded">
-{`import { generateStatementPDF } from '@/lib/pdf/statementPDF'
-
-// Generate and download PDF
-generateStatementPDF(statement)`}
-                </pre>
+            <Section id="fault-injection" index={6} title="Fault injection">
+              <p className="mb-3 text-sm text-fg-secondary">
+                The payment endpoint accepts an opt-in <span className="font-mono text-[13px]">X-Mock-Scenario</span> header so clients can exercise
+                failure handling against the real deployment. Without the header the endpoint always succeeds.
+              </p>
+              <div className="panel overflow-x-auto">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Header value</th>
+                      <th scope="col">Response</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td className="font-mono text-[13px]">declined</td><td className="text-sm">200, <span className="font-mono">status: FAILED</span> with <span className="font-mono">errorMessage</span></td></tr>
+                    <tr><td className="font-mono text-[13px]">server-error</td><td className="text-sm">500, error envelope</td></tr>
+                    <tr><td className="font-mono text-[13px]">slow</td><td className="text-sm">200 after a 3 s delay (timeout / spinner handling)</td></tr>
+                  </tbody>
+                </table>
               </div>
-            </div>
-          </section>
+            </Section>
 
-          {/* Additional Resources */}
-          <div className="kinfolk-card p-8 bg-kinfolk-beige-50 border-2 border-kinfolk-gray-900">
-            <h3 className="kinfolk-subheading mb-4">Additional Resources</h3>
-            <div className="space-y-3">
-              <a href="/api-reference" className="block text-sm text-kinfolk-gray-700 hover:text-kinfolk-gray-900">
-                → View API Reference (Swagger UI)
-              </a>
-              <a href="https://github.com/johanna-II/BillingTest" target="_blank" rel="noopener noreferrer" className="block text-sm text-kinfolk-gray-700 hover:text-kinfolk-gray-900">
-                → GitHub Repository
-              </a>
-              <a href="/license" className="block text-sm text-kinfolk-gray-700 hover:text-kinfolk-gray-900">
-                → MIT License
-              </a>
-            </div>
+            <Section id="local" index={7} title="Run locally">
+              <pre className="code-block text-[12px]">{`# Python test suite
+poetry install
+poetry run pytest tests/unit -q
+
+# Worker on :8787
+cd workers/billing-api && npm install && npm run dev
+
+# Frontend on :3000
+cd web && npm install && npm run dev
+npm run e2e:headless   # Cypress against the dev server`}</pre>
+              <p className="mt-4 text-sm text-fg-secondary">
+                Source: <a href={`https://github.com/${GITHUB_REPO}`} target="_blank" rel="noopener noreferrer" className="link">github.com/{GITHUB_REPO}</a>
+                {' · '}
+                <Link href="/license" className="link">MIT License</Link>
+              </p>
+            </Section>
           </div>
         </div>
       </main>
-
       <Footer />
     </div>
   )

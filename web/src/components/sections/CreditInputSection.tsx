@@ -8,6 +8,7 @@ import React from 'react'
 import { CreditType } from '@/types/billing'
 import type { CreditInput } from '@/types/billing'
 import { generateCreditId } from '@/lib/utils/id'
+import SectionHeading from './SectionHeading'
 
 interface CreditInputSectionProps {
   credits: CreditInput[]
@@ -40,25 +41,28 @@ function CreditInputSection({ credits, setCredits }: Readonly<CreditInputSection
   }
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="kinfolk-subheading">Credits</h3>
-        <button onClick={addCredit} className="kinfolk-button-secondary text-xs py-2 px-6">
-          Add Credit
-        </button>
-      </div>
+    <section aria-labelledby="credits-heading">
+      <SectionHeading
+        id="credits-heading"
+        index="03"
+        title="Credits"
+        count={credits.length}
+        action={
+          <button type="button" onClick={addCredit} className="btn-secondary btn-sm">
+            + Add Credit
+          </button>
+        }
+      />
 
       {credits.length === 0 ? (
-        <p className="text-sm text-kinfolk-gray-500 text-center py-8">
-          No credits. Add credits to reduce billing amount.
-        </p>
+        <p className="text-sm text-fg-muted">None. Credits are drawn in order after adjustments, before VAT.</p>
       ) : (
-        <div className="space-y-4">
-          {credits.map((credit) => (
-            <div key={credit.id} className="p-6 border border-kinfolk-gray-200 bg-white">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label htmlFor={`credit-type-${credit.id}`} className="kinfolk-label">
+        <ul className="space-y-3">
+          {credits.map((credit, index) => (
+            <li key={credit.id} className="rounded-md border border-line bg-surface p-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
+                <div className="sm:col-span-2">
+                  <label htmlFor={`credit-type-${credit.id}`} className="field-label">
                     Type
                   </label>
                   <select
@@ -67,21 +71,22 @@ function CreditInputSection({ credits, setCredits }: Readonly<CreditInputSection
                     onChange={(e) =>
                       updateCredit(credit.id, 'type', e.target.value as CreditInput['type'])
                     }
-                    className="kinfolk-input"
+                    className="field field-mono"
                   >
-                    <option value="FREE">Free</option>
-                    <option value="PAID">Paid</option>
-                    <option value="PROMOTIONAL">Promotional</option>
+                    <option value="FREE">FREE</option>
+                    <option value="PAID">PAID</option>
+                    <option value="PROMOTIONAL">PROMOTIONAL</option>
                   </select>
                 </div>
 
-                <div>
-                  <label htmlFor={`credit-amount-${credit.id}`} className="kinfolk-label">
-                    Amount (₩)
+                <div className="sm:col-span-2">
+                  <label htmlFor={`credit-amount-${credit.id}`} className="field-label">
+                    Amount <span className="font-normal text-fg-muted">· ₩</span>
                   </label>
                   <input
                     id={`credit-amount-${credit.id}`}
                     type="number"
+                    inputMode="numeric"
                     value={credit.amount}
                     onChange={(e) => {
                       const inputValue = e.target.value
@@ -98,14 +103,14 @@ function CreditInputSection({ credits, setCredits }: Readonly<CreditInputSection
                         updateCredit(credit.id, 'amount', value)
                       }
                     }}
-                    className="kinfolk-input"
+                    className="field num text-right"
                     min={0}
                     step={1}
                   />
                 </div>
 
-                <div>
-                  <label htmlFor={`credit-name-${credit.id}`} className="kinfolk-label">
+                <div className="sm:col-span-2">
+                  <label htmlFor={`credit-name-${credit.id}`} className="field-label">
                     Name
                   </label>
                   <input
@@ -113,24 +118,25 @@ function CreditInputSection({ credits, setCredits }: Readonly<CreditInputSection
                     type="text"
                     value={credit.name}
                     onChange={(e) => updateCredit(credit.id, 'name', e.target.value)}
-                    className="kinfolk-input"
+                    className="field"
                   />
                 </div>
-
-                <div className="md:col-span-3 flex justify-end">
-                  <button
-                    onClick={() => removeCredit(credit.id)}
-                    className="text-sm text-red-600 hover:text-red-800 uppercase tracking-widest"
-                  >
-                    Remove
-                  </button>
-                </div>
               </div>
-            </div>
+              <div className="mt-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => removeCredit(credit.id)}
+                  className="btn-danger-ghost"
+                  aria-label={`Remove credit ${index + 1}`}
+                >
+                  Remove
+                </button>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </div>
+    </section>
   )
 }
 

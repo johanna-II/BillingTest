@@ -1,0 +1,115 @@
+{
+  "generatedAt": "2026-12-25T06:19:01+00:00",
+  "commit": "33b97a6",
+  "layers": [
+    {
+      "key": "unit",
+      "label": "Unit",
+      "path": "tests/unit",
+      "description": "Calculators, validators, state machines, property-based checks",
+      "runner": "pytest",
+      "count": 2475
+    },
+    {
+      "key": "integration",
+      "label": "Integration",
+      "path": "tests/integration",
+      "description": "Business workflows against the Flask mock server",
+      "runner": "pytest",
+      "count": 75
+    },
+    {
+      "key": "contracts",
+      "label": "Contract",
+      "path": "tests/contracts",
+      "description": "Pact consumer contracts for the billing API",
+      "runner": "pytest",
+      "count": 9
+    },
+    {
+      "key": "performance",
+      "label": "Performance",
+      "path": "tests/performance",
+      "description": "Response-time budgets and concurrency stress",
+      "runner": "pytest",
+      "count": 22
+    },
+    {
+      "key": "security",
+      "label": "Security",
+      "path": "tests/security",
+      "description": "Injection, deserialization and auth hardening",
+      "runner": "pytest",
+      "count": 11
+    },
+    {
+      "key": "e2e",
+      "label": "E2E",
+      "path": "web/cypress/e2e",
+      "description": "Cypress browser flows, including specs generated per PR by the AI test generator",
+      "runner": "cypress",
+      "count": 18
+    }
+  ],
+  "totalTests": 2610,
+  "e2eSpecs": [
+    {
+      "path": "web/cypress/e2e/billing-flow.cy.ts",
+      "tests": 10,
+      "aiGenerated": false
+    },
+    {
+      "path": "web/cypress/e2e/pr-generated/pr-101.cy.ts",
+      "tests": 3,
+      "aiGenerated": true
+    },
+    {
+      "path": "web/cypress/e2e/pr-generated/pr-159.cy.ts",
+      "tests": 3,
+      "aiGenerated": true
+    },
+    {
+      "path": "web/cypress/e2e/scenarios.cy.ts",
+      "tests": 2,
+      "aiGenerated": false
+    }
+  ],
+  "pactFiles": [
+    "tests/contracts/pacts/billingtest-billingapi.json"
+  ],
+  "k6Scripts": [
+    "tests/performance/load-test.js",
+    "tests/performance/smoke-test.js",
+    "tests/performance/stress-test.js"
+  ],
+  "workflows": [
+    {
+      "file": "ci.yml",
+      "name": "PR & Commit CI"
+    },
+    {
+      "file": "frontend-ci.yml",
+      "name": "Frontend CI"
+    },
+    {
+      "file": "nightly-e2e.yml",
+      "name": "Nightly E2E Tests"
+    },
+    {
+      "file": "performance-test.yml",
+      "name": "Performance Testing (k6)"
+    },
+    {
+      "file": "pr-e2e-auto.yml",
+      "name": "PR - Auto E2E Test Generation"
+    },
+    {
+      "file": "production-smoke-tests.yml",
+      "name": "Production Smoke Tests"
+    },
+    {
+      "file": "security.yml",
+      "name": "Security Scan"
+    }
+  ]
+}

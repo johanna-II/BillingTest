@@ -1,110 +1,44 @@
 /**
- * MIT License Page - KINFOLK Style
+ * MIT License
  */
-
-'use client'
 
 import React from 'react'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 
 export default function LicensePage() {
-  const currentYear = new Date().getFullYear()
-
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <Header />
+      <main id="main" className="flex-1">
+        <div className="container-prose py-12">
+          <p className="eyebrow">§ License</p>
+          <h1 className="mt-1 mb-2 text-4xl">MIT License</h1>
+          <p className="mb-8 font-mono text-[13px] text-fg-muted">Copyright (c) 2023 merryjane.btc</p>
 
-      <main className="flex-1 bg-kinfolk-beige-50">
-        <div className="kinfolk-container py-16">
-          {/* Hero */}
-          <div className="mb-12 text-center">
-            <h1 className="text-4xl md:text-5xl font-kinfolk-serif mb-4">MIT License</h1>
-            <p className="text-lg text-kinfolk-gray-600">
-              Open Source Software License
+          <div className="space-y-5 font-serif text-[17px] leading-relaxed text-fg-secondary">
+            <p>
+              Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation
+              files (the &quot;Software&quot;), to deal in the Software without restriction, including without limitation the rights to use,
+              copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+              Software is furnished to do so, subject to the following conditions:
+            </p>
+            <p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
+            <p className="border-l-2 border-line-strong pl-4 text-[15px] uppercase tracking-wide">
+              The software is provided &quot;as is&quot;, without warranty of any kind, express or implied, including but not limited to the
+              warranties of merchantability, fitness for a particular purpose and noninfringement. In no event shall the authors or copyright
+              holders be liable for any claim, damages or other liability, whether in an action of contract, tort or otherwise, arising from,
+              out of or in connection with the software or the use or other dealings in the software.
             </p>
           </div>
 
-          {/* License Content */}
-          <div className="kinfolk-card p-12">
-            <div className="max-w-3xl mx-auto">
-              <div className="mb-8 pb-8 border-b border-kinfolk-gray-200">
-                <p className="text-sm text-kinfolk-gray-700 leading-relaxed">
-                  Copyright © {currentYear} Billing Calculator
-                </p>
-              </div>
-
-              <div className="space-y-6 text-sm text-kinfolk-gray-700 leading-relaxed">
-                <p>
-                  Permission is hereby granted, free of charge, to any person obtaining a copy
-                  of this software and associated documentation files (the "Software"), to deal
-                  in the Software without restriction, including without limitation the rights
-                  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-                  copies of the Software, and to permit persons to whom the Software is
-                  furnished to do so, subject to the following conditions:
-                </p>
-
-                <p>
-                  The above copyright notice and this permission notice shall be included in all
-                  copies or substantial portions of the Software.
-                </p>
-
-                <div className="bg-kinfolk-beige-50 p-6 border-l-4 border-kinfolk-gray-900">
-                  <p className="font-medium mb-4">
-                    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-                    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-                    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-                  </p>
-                  <p>
-                    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
-                    DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
-                    OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
-                    OR OTHER DEALINGS IN THE SOFTWARE.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-12 pt-8 border-t border-kinfolk-gray-200">
-                <h3 className="kinfolk-subheading mb-4">What This Means</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <h4 className="text-sm font-medium mb-3">You Can:</h4>
-                    <ul className="space-y-2 text-sm text-kinfolk-gray-700">
-                      <li>✓ Use commercially</li>
-                      <li>✓ Modify</li>
-                      <li>✓ Distribute</li>
-                      <li>✓ Use privately</li>
-                    </ul>
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-medium mb-3">You Must:</h4>
-                    <ul className="space-y-2 text-sm text-kinfolk-gray-700">
-                      <li>→ Include license</li>
-                      <li>→ Include copyright</li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Additional Info */}
-          <div className="mt-12 kinfolk-card p-8 bg-kinfolk-beige-50 border-2 border-kinfolk-gray-900 text-center">
-            <p className="text-sm text-kinfolk-gray-700 mb-4">
-              For more information about the MIT License
-            </p>
-            <a
-              href="https://opensource.org/licenses/MIT"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-sm text-kinfolk-gray-900 hover:underline"
-            >
-              Visit opensource.org ↗
+          <p className="mt-10 text-sm">
+            <a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener noreferrer" className="link">
+              opensource.org/licenses/MIT ↗
             </a>
-          </div>
+          </p>
         </div>
       </main>
-
       <Footer />
     </div>
   )

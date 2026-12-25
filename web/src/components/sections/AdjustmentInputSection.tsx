@@ -8,6 +8,7 @@ import React, { useCallback, type Dispatch, type SetStateAction } from 'react'
 import { AdjustmentType, AdjustmentLevel, AdjustmentMethod } from '@/types/billing'
 import type { AdjustmentInput } from '@/types/billing'
 import { generateAdjustmentId } from '@/lib/utils/id'
+import SectionHeading from './SectionHeading'
 
 interface AdjustmentInputSectionProps {
   adjustments: AdjustmentInput[]
@@ -46,25 +47,28 @@ const AdjustmentInputSection: React.FC<AdjustmentInputSectionProps> = ({
   }, [setAdjustments])
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="kinfolk-subheading">Adjustments</h3>
-        <button onClick={addAdjustment} className="kinfolk-button-secondary text-xs py-2 px-6">
-          Add Adjustment
-        </button>
-      </div>
+    <section aria-labelledby="adjustments-heading">
+      <SectionHeading
+        id="adjustments-heading"
+        index="04"
+        title="Adjustments"
+        count={adjustments.length}
+        action={
+          <button type="button" onClick={addAdjustment} className="btn-secondary btn-sm">
+            + Add Adjustment
+          </button>
+        }
+      />
 
       {adjustments.length === 0 ? (
-        <p className="text-sm text-kinfolk-gray-500 text-center py-8">
-          No adjustments. Add discounts or surcharges.
-        </p>
+        <p className="text-sm text-fg-muted">None. Discounts and surcharges act on the usage subtotal.</p>
       ) : (
-        <div className="space-y-4">
-          {adjustments.map((adjustment) => (
-            <div key={adjustment.id} className="p-6 border border-kinfolk-gray-200 bg-white">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label htmlFor={`adj-type-${adjustment.id}`} className="kinfolk-label">
+        <ul className="space-y-3">
+          {adjustments.map((adjustment, index) => (
+            <li key={adjustment.id} className="rounded-md border border-line bg-surface p-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
+                <div className="sm:col-span-2">
+                  <label htmlFor={`adj-type-${adjustment.id}`} className="field-label">
                     Type
                   </label>
                   <select
@@ -73,32 +77,15 @@ const AdjustmentInputSection: React.FC<AdjustmentInputSectionProps> = ({
                     onChange={(e) =>
                       updateAdjustment(adjustment.id, 'type', e.target.value as AdjustmentInput['type'])
                     }
-                    className="kinfolk-input"
+                    className="field field-mono"
                   >
-                    <option value="DISCOUNT">Discount</option>
-                    <option value="SURCHARGE">Surcharge</option>
+                    <option value="DISCOUNT">DISCOUNT</option>
+                    <option value="SURCHARGE">SURCHARGE</option>
                   </select>
                 </div>
 
-                <div>
-                  <label htmlFor={`adj-level-${adjustment.id}`} className="kinfolk-label">
-                    Level
-                  </label>
-                  <select
-                    id={`adj-level-${adjustment.id}`}
-                    value={adjustment.level}
-                    onChange={(e) =>
-                      updateAdjustment(adjustment.id, 'level', e.target.value as AdjustmentInput['level'])
-                    }
-                    className="kinfolk-input"
-                  >
-                    <option value="BILLING_GROUP">Billing Group</option>
-                    <option value="PROJECT">Project</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor={`adj-method-${adjustment.id}`} className="kinfolk-label">
+                <div className="sm:col-span-2">
+                  <label htmlFor={`adj-method-${adjustment.id}`} className="field-label">
                     Method
                   </label>
                   <select
@@ -107,20 +94,21 @@ const AdjustmentInputSection: React.FC<AdjustmentInputSectionProps> = ({
                     onChange={(e) =>
                       updateAdjustment(adjustment.id, 'method', e.target.value as AdjustmentInput['method'])
                     }
-                    className="kinfolk-input"
+                    className="field field-mono"
                   >
-                    <option value="RATE">Rate (%)</option>
-                    <option value="FIXED">Fixed Amount</option>
+                    <option value="RATE">RATE (%)</option>
+                    <option value="FIXED">FIXED (₩)</option>
                   </select>
                 </div>
 
-                <div>
-                  <label htmlFor={`adj-value-${adjustment.id}`} className="kinfolk-label">
-                    Value {adjustment.method === 'RATE' ? '(%)' : '(₩)'}
+                <div className="sm:col-span-2">
+                  <label htmlFor={`adj-value-${adjustment.id}`} className="field-label">
+                    Value <span className="font-normal text-fg-muted">· {adjustment.method === 'RATE' ? '%' : '₩'}</span>
                   </label>
                   <input
                     id={`adj-value-${adjustment.id}`}
                     type="number"
+                    inputMode="decimal"
                     value={adjustment.value}
                     onChange={(e) => {
                       const inputValue = e.target.value
@@ -148,15 +136,32 @@ const AdjustmentInputSection: React.FC<AdjustmentInputSectionProps> = ({
                         updateAdjustment(adjustment.id, 'value', clampedValue)
                       }
                     }}
-                    className="kinfolk-input"
+                    className="field num text-right"
                     min={0}
                     max={adjustment.method === AdjustmentMethod.RATE ? 100 : undefined}
                     step={adjustment.method === AdjustmentMethod.RATE ? 0.1 : 1}
                   />
                 </div>
 
-                <div>
-                  <label htmlFor={`adj-desc-${adjustment.id}`} className="kinfolk-label">
+                <div className="sm:col-span-2">
+                  <label htmlFor={`adj-level-${adjustment.id}`} className="field-label">
+                    Level
+                  </label>
+                  <select
+                    id={`adj-level-${adjustment.id}`}
+                    value={adjustment.level}
+                    onChange={(e) =>
+                      updateAdjustment(adjustment.id, 'level', e.target.value as AdjustmentInput['level'])
+                    }
+                    className="field field-mono"
+                  >
+                    <option value="BILLING_GROUP">BILLING_GROUP</option>
+                    <option value="PROJECT">PROJECT</option>
+                  </select>
+                </div>
+
+                <div className={adjustment.level === 'PROJECT' ? 'sm:col-span-2' : 'sm:col-span-4'}>
+                  <label htmlFor={`adj-desc-${adjustment.id}`} className="field-label">
                     Description
                   </label>
                   <input
@@ -164,40 +169,41 @@ const AdjustmentInputSection: React.FC<AdjustmentInputSectionProps> = ({
                     type="text"
                     value={adjustment.description}
                     onChange={(e) => updateAdjustment(adjustment.id, 'description', e.target.value)}
-                    className="kinfolk-input"
+                    className="field"
                   />
                 </div>
 
                 {adjustment.level === 'PROJECT' && (
-                  <div>
-                    <label htmlFor={`adj-project-${adjustment.id}`} className="kinfolk-label">
-                      Target Project ID
+                  <div className="sm:col-span-2">
+                    <label htmlFor={`adj-project-${adjustment.id}`} className="field-label">
+                      Target project ID
                     </label>
                     <input
                       id={`adj-project-${adjustment.id}`}
                       type="text"
                       value={adjustment.targetProjectId || ''}
                       onChange={(e) => updateAdjustment(adjustment.id, 'targetProjectId', e.target.value)}
-                      className="kinfolk-input"
+                      className="field field-mono"
                       placeholder="project-001"
                     />
                   </div>
                 )}
-
-                <div className="md:col-span-3 flex justify-end">
-                  <button
-                    onClick={() => removeAdjustment(adjustment.id)}
-                    className="text-sm text-red-600 hover:text-red-800 uppercase tracking-widest"
-                  >
-                    Remove
-                  </button>
-                </div>
               </div>
-            </div>
+              <div className="mt-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => removeAdjustment(adjustment.id)}
+                  className="btn-danger-ghost"
+                  aria-label={`Remove adjustment ${index + 1}`}
+                >
+                  Remove
+                </button>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </div>
+    </section>
   )
 }
 

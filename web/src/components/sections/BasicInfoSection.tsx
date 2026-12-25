@@ -6,6 +6,7 @@
 
 import React from 'react'
 import { format } from 'date-fns'
+import SectionHeading from './SectionHeading'
 
 interface BasicInfoSectionProps {
   targetDate: Date
@@ -18,6 +19,7 @@ interface BasicInfoSectionProps {
   setUnpaidAmount: (amount: number) => void
   isOverdue: boolean
   setIsOverdue: (overdue: boolean) => void
+  invalidFields?: ReadonlyArray<string>
 }
 
 const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
@@ -31,16 +33,16 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   setUnpaidAmount,
   isOverdue,
   setIsOverdue,
+  invalidFields = [],
 }) => {
   return (
-    <div>
-      <h3 className="kinfolk-subheading">Basic Information</h3>
+    <section aria-labelledby="basic-info-heading">
+      <SectionHeading id="basic-info-heading" index="01" title="Basic information" />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Target Date */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label className="kinfolk-label" htmlFor="targetDate">
-            Target Date
+          <label className="field-label" htmlFor="targetDate">
+            Target date <span className="font-normal text-fg-muted">· billing month</span>
           </label>
           <input
             id="targetDate"
@@ -56,48 +58,18 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                 setTargetDate(date)
               }
             }}
-            className="kinfolk-input"
+            className="field field-mono"
           />
         </div>
 
-        {/* UUID */}
         <div>
-          <label className="kinfolk-label" htmlFor="uuid">
-            UUID
-          </label>
-          <input
-            id="uuid"
-            type="text"
-            value={uuid}
-            onChange={(e) => setUuid(e.target.value)}
-            placeholder="test-uuid-001"
-            className="kinfolk-input"
-          />
-        </div>
-
-        {/* Billing Group ID */}
-        <div>
-          <label className="kinfolk-label" htmlFor="billingGroupId">
-            Billing Group ID
-          </label>
-          <input
-            id="billingGroupId"
-            type="text"
-            value={billingGroupId}
-            onChange={(e) => setBillingGroupId(e.target.value)}
-            placeholder="bg-kr-test"
-            className="kinfolk-input"
-          />
-        </div>
-
-        {/* Unpaid Amount */}
-        <div>
-          <label className="kinfolk-label" htmlFor="unpaidAmount">
-            Unpaid Amount (₩)
+          <label className="field-label" htmlFor="unpaidAmount">
+            Unpaid amount <span className="font-normal text-fg-muted">· ₩, previous period</span>
           </label>
           <input
             id="unpaidAmount"
             type="number"
+            inputMode="numeric"
             value={unpaidAmount}
             onChange={(e) => {
               const inputValue = e.target.value
@@ -116,25 +88,62 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
             }}
             min="0"
             step="1000"
-            className="kinfolk-input"
+            className="field num text-right"
           />
         </div>
 
-        {/* Is Overdue Checkbox */}
-        <div className="flex items-center space-x-3 pt-8">
+        <div>
+          <label className="field-label" htmlFor="uuid">
+            UUID <span className="font-normal text-fg-muted">· sent as the uuid header</span>
+          </label>
+          <input
+            id="uuid"
+            type="text"
+            value={uuid}
+            onChange={(e) => setUuid(e.target.value)}
+            placeholder="test-uuid-001"
+            className="field field-mono"
+            aria-invalid={invalidFields.includes('uuid') || undefined}
+            aria-describedby={invalidFields.includes('uuid') ? 'form-error' : undefined}
+            spellCheck={false}
+          />
+        </div>
+
+        <div>
+          <label className="field-label" htmlFor="billingGroupId">
+            Billing group ID
+          </label>
+          <input
+            id="billingGroupId"
+            type="text"
+            value={billingGroupId}
+            onChange={(e) => setBillingGroupId(e.target.value)}
+            placeholder="bg-kr-test"
+            className="field field-mono"
+            aria-invalid={invalidFields.includes('billingGroupId') || undefined}
+            aria-describedby={invalidFields.includes('billingGroupId') ? 'form-error' : undefined}
+            spellCheck={false}
+          />
+        </div>
+
+        <label
+          htmlFor="isOverdue"
+          className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-line px-3 sm:col-span-2"
+        >
           <input
             id="isOverdue"
             type="checkbox"
             checked={isOverdue}
             onChange={(e) => setIsOverdue(e.target.checked)}
-            className="w-4 h-4"
+            className="h-5 w-5 accent-[var(--accent)]"
           />
-          <label htmlFor="isOverdue" className="text-sm text-kinfolk-gray-700">
-            Payment is overdue (applies late fee)
-          </label>
-        </div>
+          <span className="text-sm text-fg">
+            Account is overdue
+            <span className="ml-2 text-fg-muted">applies a 5% late fee to the unpaid amount</span>
+          </span>
+        </label>
       </div>
-    </div>
+    </section>
   )
 }
 

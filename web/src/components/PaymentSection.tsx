@@ -1,32 +1,31 @@
 /**
  * Payment Section Component
- * Process mock payment
+ * Mock payment with fault injection (X-Mock-Scenario) to exercise failure paths.
  */
 
 'use client'
 
 import React, { useState } from 'react'
 import { useCalculatedStatement, usePaymentResult, useBilling } from '@/contexts/BillingContext'
-import { processPayment } from '@/lib/api/billing-api'
+import { processPayment, type MockPaymentScenario } from '@/lib/api/billing-api'
+import { formatKRW } from './StatementDisplay'
 
-interface PaymentSectionProps {
-  onBackToInput?: () => void
-}
+const SCENARIOS: ReadonlyArray<{ value: MockPaymentScenario; label: string; hint: string }> = [
+  { value: 'success', label: 'Success', hint: '200 · status SUCCESS' },
+  { value: 'declined', label: 'Declined', hint: '200 · status FAILED' },
+  { value: 'server-error', label: '500', hint: 'upstream failure' },
+  { value: 'slow', label: 'Slow', hint: '+3 s latency' },
+]
 
-const PaymentSection: React.FC<PaymentSectionProps> = ({ onBackToInput }) => {
+const PaymentSection: React.FC = () => {
   const statement = useCalculatedStatement()
   const paymentResult = usePaymentResult()
   const { actions } = useBilling()
   const [isProcessing, setIsProcessing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [scenario, setScenario] = useState<MockPaymentScenario>('success')
 
-  if (!statement) {
-    return (
-      <div className="kinfolk-card p-12 text-center">
-        <p className="text-sm text-kinfolk-gray-600">No statement available for payment.</p>
-      </div>
-    )
-  }
+  if (!statement) return null
 
   const handlePayment = async (): Promise<void> => {
     setError(null)
@@ -39,7 +38,8 @@ const PaymentSection: React.FC<PaymentSectionProps> = ({ onBackToInput }) => {
         {
           amount: statement.totalAmount,
           paymentGroupId: statement.billingGroupId || `PG-${statement.uuid.slice(0, 8)}`,
-        }
+        },
+        scenario
       )
       actions.setPaymentResult(result)
     } catch (err) {
@@ -49,143 +49,107 @@ const PaymentSection: React.FC<PaymentSectionProps> = ({ onBackToInput }) => {
     }
   }
 
-  const formatCurrency = (amount: number): string => {
-    return `₩${amount.toLocaleString('ko-KR')}`
-  }
-
-  if (paymentResult) {
-    return (
-      <div className="kinfolk-card p-8 md:p-12 fade-in">
-        <h2 className="text-2xl font-kinfolk-serif mb-8">Payment Result</h2>
-
-        <div
-          className={`
-            p-8 mb-8 text-center
-            ${
-              paymentResult.status === 'SUCCESS'
-                ? 'bg-green-50 border border-green-200'
-                : 'bg-red-50 border border-red-200'
-            }
-          `}
-        >
-          <div
-            className={`
-              w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center
-              ${paymentResult.status === 'SUCCESS' ? 'bg-green-100' : 'bg-red-100'}
-            `}
-          >
-            <span className="text-2xl">{paymentResult.status === 'SUCCESS' ? '✓' : '✗'}</span>
-          </div>
-          <h3 className="text-xl font-kinfolk-serif mb-2">
-            {paymentResult.status === 'SUCCESS' ? 'Payment Successful' : 'Payment Failed'}
-          </h3>
-          <p className="text-sm text-kinfolk-gray-600">
-            {paymentResult.status === 'SUCCESS'
-              ? 'Your payment has been processed successfully.'
-              : paymentResult.errorMessage || 'An error occurred during payment.'}
-          </p>
-        </div>
-
-        <div className="space-y-4 mb-8">
-          <div className="flex justify-between items-center py-3 border-b border-kinfolk-gray-200">
-            <span className="text-sm text-kinfolk-gray-700">Payment ID</span>
-            <span className="font-medium font-mono text-sm">{paymentResult.paymentId}</span>
-          </div>
-          <div className="flex justify-between items-center py-3 border-b border-kinfolk-gray-200">
-            <span className="text-sm text-kinfolk-gray-700">Amount</span>
-            <span className="font-medium text-sm font-kinfolk">{formatCurrency(paymentResult.amount)}</span>
-          </div>
-          <div className="flex justify-between items-center py-3 border-b border-kinfolk-gray-200">
-            <span className="text-sm text-kinfolk-gray-700">Method</span>
-            <span className="font-medium text-sm font-kinfolk">{paymentResult.method}</span>
-          </div>
-          <div className="flex justify-between items-center py-3 border-b border-kinfolk-gray-200">
-            <span className="text-sm text-kinfolk-gray-700">Transaction Date</span>
-            <span className="font-medium text-sm font-kinfolk">
-              {new Date(paymentResult.transactionDate).toLocaleString()}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex justify-center">
-          <button
-            onClick={() => {
-              actions.reset()
-              if (onBackToInput) {
-                onBackToInput()
-              }
-            }}
-            className="kinfolk-button-secondary"
-          >
-            Start New Calculation
-          </button>
-        </div>
-      </div>
-    )
-  }
-
   return (
-    <div className="kinfolk-card p-8 md:p-12 fade-in">
-      <h2 className="text-2xl font-kinfolk-serif mb-8">Process Payment</h2>
-
-      {error && (
-        <div className="mb-8 p-4 bg-red-50 border border-red-200 text-red-800 text-sm">
-          {error}
-        </div>
-      )}
-
-      <div className="mb-8 p-6 bg-kinfolk-beige-50 border border-kinfolk-gray-200">
-        <div className="flex justify-between items-center mb-4">
-          <span className="text-sm text-kinfolk-gray-700">Statement ID</span>
-          <span className="font-mono text-sm">{statement.statementId}</span>
-        </div>
-        <div className="flex justify-between items-center mb-4">
-          <span className="text-sm text-kinfolk-gray-700">Billing Group</span>
-          <span className="text-sm font-kinfolk">{statement.billingGroupId}</span>
-        </div>
-        <div className="flex justify-between items-center pt-4 border-t border-kinfolk-gray-300">
-          <span className="text-lg font-kinfolk-serif">Amount to Pay</span>
-          <span className="text-2xl font-semibold font-kinfolk">{formatCurrency(statement.totalAmount)}</span>
-        </div>
+    <section aria-labelledby="payment-heading" className="border-t border-line px-4 py-4">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 id="payment-heading" className="flex items-baseline gap-2 text-base">
+          <span className="font-mono text-[11px] text-fg-muted">§05</span>
+          Payment
+        </h3>
+        <span className="eyebrow">POST /api/billing/payments/{statement.month}</span>
       </div>
 
-      <div className="space-y-6 mb-8">
-        <div>
-          <label className="kinfolk-label">Payment Method</label>
-          <select className="kinfolk-input" defaultValue="MOCK">
-            <option value="MOCK">Mock Payment (Test)</option>
-            <option value="CREDIT_CARD" disabled>
-              Credit Card (Not Available)
-            </option>
-            <option value="BANK_TRANSFER" disabled>
-              Bank Transfer (Not Available)
-            </option>
-          </select>
+      {paymentResult ? (
+        <div className="fade-in" role="status">
+          <div
+            className={`flex items-center gap-3 rounded-md border px-3 py-3 ${
+              paymentResult.status === 'SUCCESS'
+                ? 'border-success/40 bg-success-soft text-success'
+                : 'border-danger/40 bg-danger-soft text-danger'
+            }`}
+          >
+            <span className="font-mono text-lg" aria-hidden="true">{paymentResult.status === 'SUCCESS' ? '✓' : '✗'}</span>
+            <div>
+              <p className="font-medium">{paymentResult.status === 'SUCCESS' ? 'Payment Successful' : 'Payment Failed'}</p>
+              {paymentResult.errorMessage && <p className="text-sm">{paymentResult.errorMessage}</p>}
+            </div>
+          </div>
+          <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+            <div className="flex justify-between gap-3 border-b border-line py-1.5">
+              <dt className="text-fg-secondary">Payment ID</dt>
+              <dd className="font-mono text-[13px]">{paymentResult.paymentId}</dd>
+            </div>
+            <div className="flex justify-between gap-3 border-b border-line py-1.5">
+              <dt className="text-fg-secondary">Amount</dt>
+              <dd className="num">{formatKRW(paymentResult.amount)}</dd>
+            </div>
+            <div className="flex justify-between gap-3 border-b border-line py-1.5">
+              <dt className="text-fg-secondary">Method</dt>
+              <dd className="font-mono text-[13px]">{paymentResult.method}</dd>
+            </div>
+            <div className="flex justify-between gap-3 border-b border-line py-1.5">
+              <dt className="text-fg-secondary">Transaction</dt>
+              <dd className="num text-[13px]">{new Date(paymentResult.transactionDate).toISOString().replace('T', ' ').slice(0, 19)}Z</dd>
+            </div>
+          </dl>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={() => actions.setPaymentResult(null)} className="btn-secondary btn-sm">
+              Pay again with another scenario
+            </button>
+            <button type="button" onClick={() => actions.reset()} className="btn-ghost btn-sm">
+              Start New Calculation
+            </button>
+          </div>
         </div>
-
-        <div className="p-4 bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm">
-          <p className="font-medium mb-1">Test Mode</p>
-          <p>This is a mock payment for testing purposes. No actual charges will be made.</p>
-        </div>
-      </div>
-
-      <div className="flex justify-center">
-        <button
-          onClick={handlePayment}
-          disabled={isProcessing}
-          className="kinfolk-button disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {isProcessing ? (
-            <>
-              <span className="spinner mr-2" />
-              Processing...
-            </>
-          ) : (
-            'Process Payment'
+      ) : (
+        <>
+          {error && (
+            <div role="alert" className="mb-3 rounded-md border border-danger/40 bg-danger-soft px-3 py-2.5 text-sm text-danger">
+              {error}
+            </div>
           )}
-        </button>
-      </div>
-    </div>
+          <fieldset>
+            <legend className="field-label">Mock response <span className="font-normal text-fg-muted">· sent as X-Mock-Scenario</span></legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {SCENARIOS.map((option) => (
+                <label
+                  key={option.value}
+                  className={`flex cursor-pointer flex-col rounded-md border px-3 py-2 text-sm transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
+                    scenario === option.value ? 'border-fg bg-sunken' : 'border-line hover:border-line-strong'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="mock-scenario"
+                    value={option.value}
+                    checked={scenario === option.value}
+                    onChange={() => setScenario(option.value)}
+                    className="sr-only"
+                  />
+                  <span className="font-medium">{option.label}</span>
+                  <span className="font-mono text-[11px] text-fg-muted">{option.hint}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <p className="text-sm text-fg-secondary">
+              Amount <span className="num ml-1 text-fg">{formatKRW(statement.totalAmount)}</span>
+            </p>
+            <button type="button" onClick={handlePayment} disabled={isProcessing} className="btn-primary">
+              {isProcessing ? (
+                <>
+                  <span className="spinner" aria-hidden="true" />
+                  Processing...
+                </>
+              ) : (
+                'Process Payment'
+              )}
+            </button>
+          </div>
+        </>
+      )}
+    </section>
   )
 }
 

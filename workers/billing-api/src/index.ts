@@ -1,5 +1,7 @@
 import { Hono, Context } from 'hono'
 import { cors } from 'hono/cors'
+import { requestId } from 'hono/request-id'
+import { timing } from 'hono/timing'
 
 // ============================================================================
 // Type Definitions & Enums
@@ -697,8 +699,8 @@ const configureCors = () => {
       return isOriginAllowed(origin) ? origin : CONFIG.CORS.DEFAULT_ORIGIN
     },
     allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowHeaders: ['Content-Type', 'uuid', 'Authorization'],
-    exposeHeaders: ['Content-Length', 'X-Request-Id'],
+    allowHeaders: ['Content-Type', 'uuid', 'Authorization', 'X-Mock-Scenario'],
+    exposeHeaders: ['Content-Length', 'X-Request-Id', 'Server-Timing'],
     credentials: true,
     maxAge: CONFIG.CORS.MAX_AGE,
   })
@@ -736,6 +738,8 @@ const extractUuidPrefix = (uuid: string): string => {
 const app = new Hono<{ Bindings: Env }>()
 
 app.use('/*', configureCors())
+app.use('/*', requestId())
+app.use('/*', timing({ crossOrigin: true }))
 
 // ============================================================================
 // Route Handlers
@@ -819,20 +823,35 @@ app.get('/api/billing/payments/:month/statements', handleGetStatements)
 // Alias route (local development compatibility)
 app.get('/billing/payments/:month/statements', handleGetStatements)
 
+/** Opt-in fault injection for client testing; absent header keeps the default success path. */
+const MOCK_SCENARIO_HEADER = 'X-Mock-Scenario'
+const SLOW_SCENARIO_DELAY_MS = 3000
+
 // Handler function for processing payment (reused for both routes)
 const handleProcessPayment = async (c: Context<{ Bindings: Env }>) => {
   try {
     const uuid = c.req.header('uuid') ?? 'default'
     const body = await parseJsonBody<PaymentRequest>(c)
+    const scenario = c.req.header(MOCK_SCENARIO_HEADER)?.toLowerCase()
 
+    if (scenario === 'server-error') {
+      return c.json(createErrorResponse('Simulated payment gateway failure (X-Mock-Scenario: server-error)'), 500)
+    }
+    if (scenario === 'slow') {
+      await new Promise((resolve) => setTimeout(resolve, SLOW_SCENARIO_DELAY_MS))
+    }
+
+    const declined = scenario === 'declined'
     const response = createSuccessResponse({
       paymentId: `${CONFIG.ID_PREFIX.PAYMENT}${Date.now()}`,
       paymentGroupId: body.paymentGroupId ?? `${CONFIG.ID_PREFIX.PAYMENT_GROUP}${extractUuidPrefix(uuid)}`,
-      status: PaymentStatus.SUCCESS,
+      status: declined ? PaymentStatus.FAILED : PaymentStatus.SUCCESS,
       amount: body.amount ?? 0,
       method: PaymentMethod.MOCK,
       transactionDate: new Date().toISOString(),
-      receiptUrl: `https://receipt.example.com/${Date.now()}`,
+      ...(declined
+        ? { errorMessage: 'Card declined by issuer (X-Mock-Scenario: declined)' }
+        : { receiptUrl: `https://receipt.example.com/${Date.now()}` }),
     })
 
     return c.json(response)

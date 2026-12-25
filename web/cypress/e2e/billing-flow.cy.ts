@@ -116,14 +116,14 @@ describe('Billing Calculator - Complete Flow', () => {
 
   it('should navigate to documentation', () => {
     // Navigate using header link
-    cy.get('a[href="/docs"]').first().click()
+    cy.get('a[href^="/docs"]').first().click()
     cy.url().should('include', '/docs')
     cy.contains('h1', 'Documentation').should('be.visible')
   })
 
   it('should navigate to API reference', () => {
     // Navigate using header link
-    cy.get('a[href="/api-reference"]').first().click()
+    cy.get('a[href^="/api-reference"]').first().click()
     cy.url().should('include', '/api-reference')
     cy.contains('API').should('be.visible')
   })
