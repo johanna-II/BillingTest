@@ -8,7 +8,7 @@ Refresh the published inventory with:
 python scripts/collect_quality.py
 ```
 
-That writes `web/public/quality.json`, which the [/quality](https://web-blue-theta-35.vercel.app/quality) page reads.
+That writes `web/public/quality.json`, which the [/quality](https://billingtest.vercel.app/quality) page reads.
 
 ## Prerequisites
 

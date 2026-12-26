@@ -101,7 +101,7 @@ npm run dev
 # http://localhost:3000
 ```
 
-The live test bench is at https://web-blue-theta-35.vercel.app. Vercel **Root Directory** is `web`. The app calls the Worker API at https://billing-api.janetheglory.workers.dev.
+The live test bench is at https://billingtest.vercel.app. Vercel **Root Directory** is `web`. The app calls the Worker API at https://billing-api.janetheglory.workers.dev.
 
 ---
 

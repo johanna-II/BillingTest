@@ -2,7 +2,7 @@
 
 Next.js 16 test bench for the billing API. Deployed on Vercel with Root Directory `web`.
 
-**Live:** https://web-blue-theta-35.vercel.app  
+**Live:** https://billingtest.vercel.app  
 **API:** https://billing-api.janetheglory.workers.dev
 
 The UI calls the Cloudflare Worker in [`workers/billing-api`](../workers/billing-api). It does not call the Python package in `src/billing` at runtime. Python code is the pytest suite and mock server.

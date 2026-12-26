@@ -6,9 +6,9 @@
 
 Usage-based billing platform with a Python test suite, a Next.js test bench, and a Cloudflare Workers API.
 
-**Quality:** 2,610 automated tests (2,592 pytest + 18 Cypress) across 6 layers · 7 CI workflows · live dashboard at [/quality](https://web-blue-theta-35.vercel.app/quality)
+**Quality:** 2,610 automated tests (2,592 pytest + 18 Cypress) across 6 layers · 7 CI workflows · live dashboard at [/quality](https://billingtest.vercel.app/quality)
 
-**Live:** [Test bench](https://web-blue-theta-35.vercel.app) · [Edge-case suite](https://web-blue-theta-35.vercel.app/scenarios) · [API reference](https://web-blue-theta-35.vercel.app/api-reference) · API `https://billing-api.janetheglory.workers.dev`
+**Live:** [Test bench](https://billingtest.vercel.app) · [Edge-case suite](https://billingtest.vercel.app/scenarios) · [API reference](https://billingtest.vercel.app/api-reference) · API `https://billing-api.janetheglory.workers.dev`
 
 ---
 
@@ -23,7 +23,7 @@ Cloud billing for **usage-based pricing** (compute, storage, network) with compr
 | **Edge API** | Cloudflare Workers, Hono | Serverless billing API used by the web app |
 | **Testing** | pytest, Cypress, k6, Pact | 2,610 tests across 6 layers |
 
-Every billing rule is pinned three ways: hand-computed golden values, an independent oracle, and the live API. The [edge-case suite](https://web-blue-theta-35.vercel.app/scenarios) fails on any disagreement.
+Every billing rule is pinned three ways: hand-computed golden values, an independent oracle, and the live API. The [edge-case suite](https://billingtest.vercel.app/scenarios) fails on any disagreement.
 
 ---
 
@@ -72,7 +72,7 @@ Collected test cases per layer (`pytest --collect-only`; regenerate with `python
 | **E2E** | 18 | Cypress (incl. the golden scenario suite; AI-generated specs per PR) |
 | **Total** | **2,610** | |
 
-Latest CI result per workflow is shown live on the [/quality](https://web-blue-theta-35.vercel.app/quality) page.
+Latest CI result per workflow is shown live on the [/quality](https://billingtest.vercel.app/quality) page.
 
 ---
 

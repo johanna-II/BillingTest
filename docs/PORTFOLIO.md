@@ -17,12 +17,12 @@ Usage-based billing combines metering, tiered pricing, credits, adjustments, VAT
 
 - Python billing library in `src/billing/` with a pytest suite under `tests/`
 - Flask mock server in `src/mock_server/` for isolated HTTP tests
-- Next.js 16 test bench in `web/`, deployed at https://web-blue-theta-35.vercel.app
+- Next.js 16 test bench in `web/`, deployed at https://billingtest.vercel.app
 - Cloudflare Workers API in `workers/billing-api/`, live at https://billing-api.janetheglory.workers.dev
 - Seven GitHub Actions workflows
 - **2,610** automated tests across six layers (inventory in `web/public/quality.json`)
 
-The live [/scenarios](https://web-blue-theta-35.vercel.app/scenarios) page compares expected results with the Worker API.
+The live [/scenarios](https://billingtest.vercel.app/scenarios) page compares expected results with the Worker API.
 
 ---
 
@@ -170,6 +170,6 @@ from billing.payments import PaymentManager
 ## Links
 
 - Repository: https://github.com/johanna-II/BillingTest
-- Web: https://web-blue-theta-35.vercel.app
+- Web: https://billingtest.vercel.app
 - API: https://billing-api.janetheglory.workers.dev
 - Docs: [README.md](../README.md), [ARCHITECTURE.md](ARCHITECTURE.md), [TESTING.md](TESTING.md)

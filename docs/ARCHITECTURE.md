@@ -33,7 +33,7 @@ The web app does **not** call the Python package at runtime. Python code is the 
 
 Live URLs:
 
-- Web: https://web-blue-theta-35.vercel.app (Vercel Root Directory: `web`)
+- Web: https://billingtest.vercel.app (Vercel Root Directory: `web`)
 - API: https://billing-api.janetheglory.workers.dev
 
 ---
