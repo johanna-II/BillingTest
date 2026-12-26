@@ -21,16 +21,18 @@ class BaseIntegrationTest:
     """Base class for integration tests with common setup."""
 
     @pytest.fixture(scope="function")
-    def api_clients(self, use_mock, request) -> dict[str, Any]:
+    def api_clients(self, use_mock, mock_server) -> dict[str, Any]:
         """Create API clients based on test configuration.
 
         Function-scoped to ensure proper isolation in parallel execution.
+        Depends on mock_server so --use-mock starts the fixture server.
         """
         if use_mock:
-            mock_url = os.environ.get("MOCK_SERVER_URL")
-            if not mock_url and "mock_server" in request.fixturenames:
-                mock_url = request.getfixturevalue("mock_server")
-            mock_url = mock_url or "http://localhost:5000"
+            mock_url = (
+                mock_server
+                or os.environ.get("MOCK_SERVER_URL")
+                or "http://localhost:5000"
+            )
             billing_client = BillingAPIClient(base_url=mock_url, use_mock=True)
             payment_client = PaymentAPIClient(base_url=mock_url)
         else:
