@@ -6,9 +6,9 @@ from unittest.mock import Mock, patch
 import pytest
 from pytest import approx
 
-from libs.constants import CreditType
-from libs.Credit import CreditAPIClient, CreditHistory, CreditManager, CreditRequest
-from libs.exceptions import ValidationException
+from billing.constants import CreditType
+from billing.credit import CreditAPIClient, CreditHistory, CreditManager, CreditRequest
+from billing.exceptions import ValidationException
 
 
 class TestCreditAPIClient:
@@ -355,7 +355,7 @@ class TestCreditManagerBase:
 
     def test_calculate_total_credit(self) -> None:
         """Test calculating total credit from histories."""
-        from libs.Credit import CreditCalculator
+        from billing.credit import CreditCalculator
 
         histories = [
             CreditHistory(
@@ -417,7 +417,7 @@ class TestCreditManager:
         assert hasattr(self.credit_manager, "_api")
         assert hasattr(self.credit_manager, "_client")
 
-    @patch("libs.Credit.logger")
+    @patch("billing.credit.logger")
     def test_credit_manager_logging(self, mock_logger) -> None:
         """Test that operations are logged."""
         self.mock_client.post.return_value = {"grantedCount": 1}

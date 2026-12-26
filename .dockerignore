@@ -66,10 +66,6 @@ sonar-project.properties
 # Scripts and configs not needed in runtime
 scripts/
 Makefile
-pytest.ini
-mypy.ini
-pyproject.toml
-poetry.lock
 
 # Test files (for production Dockerfile)
 tests/

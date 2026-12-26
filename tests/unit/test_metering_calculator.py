@@ -5,8 +5,8 @@ from datetime import datetime
 import pytest
 from pytest import approx
 
-from libs.constants import CounterType
-from libs.metering_calculator import MeteringCalculator, MeteringRecord
+from billing.constants import CounterType
+from billing.metering_calculator import MeteringCalculator, MeteringRecord
 
 
 class TestMeteringCalculator:

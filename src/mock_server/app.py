@@ -180,7 +180,7 @@ _initialize_test_data()
 # Initialize OpenAPI handler if available
 if OPENAPI_AVAILABLE:
     spec_path = os.path.join(
-        os.path.dirname(__file__), "..", "docs", "openapi", "billing-api.yaml"
+        os.path.dirname(__file__), "..", "..", "docs", "openapi", "billing-api.yaml"
     )
     if os.path.exists(spec_path):
         try:

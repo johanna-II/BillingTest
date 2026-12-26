@@ -8,7 +8,7 @@ from datetime import datetime
 from functools import lru_cache
 from typing import Any, Self
 
-from config import url
+from billing.config import url
 
 from .constants import PaymentStatus
 from .exceptions import APIRequestException, ValidationException

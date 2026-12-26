@@ -4,11 +4,11 @@ from unittest.mock import Mock
 
 import pytest
 
-from libs.Adjustment import AdjustmentManager
-from libs.constants import AdjustmentTarget, AdjustmentType, CreditType
-from libs.Credit import CreditManager
-from libs.exceptions import APIRequestException, ValidationException
-from libs.Payments import PaymentManager
+from billing.adjustment import AdjustmentManager
+from billing.constants import AdjustmentTarget, AdjustmentType, CreditType
+from billing.credit import CreditManager
+from billing.exceptions import APIRequestException, ValidationException
+from billing.payments import PaymentManager
 
 
 class TestManagerErrorHandling:

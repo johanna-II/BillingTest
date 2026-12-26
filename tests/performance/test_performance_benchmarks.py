@@ -10,11 +10,11 @@ from datetime import datetime
 
 import pytest
 
-from libs.Adjustment import AdjustmentManager
-from libs.Calculation import CalculationManager
-from libs.constants import AdjustmentTarget, AdjustmentType, CounterType
-from libs.Credit import CreditManager
-from libs.Metering import MeteringManager
+from billing.adjustment import AdjustmentManager
+from billing.calculation import CalculationManager
+from billing.constants import AdjustmentTarget, AdjustmentType, CounterType
+from billing.credit import CreditManager
+from billing.metering import MeteringManager
 
 
 class TestPerformanceBenchmarks:

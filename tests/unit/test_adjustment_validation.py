@@ -4,9 +4,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from libs.Adjustment import AdjustmentManager
-from libs.constants import AdjustmentTarget, AdjustmentType
-from libs.exceptions import ValidationException
+from billing.adjustment import AdjustmentManager
+from billing.constants import AdjustmentTarget, AdjustmentType
+from billing.exceptions import ValidationException
 
 
 class TestAdjustmentValidation:

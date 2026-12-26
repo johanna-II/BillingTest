@@ -6,11 +6,10 @@
 * @johanna-II
 
 # Python Stack - API Test Suite
-/libs/               @johanna-II
+/src/billing/        @johanna-II
+/src/mock_server/    @johanna-II
 /tests/              @johanna-II
-/mock_server/        @johanna-II
-/src/                @johanna-II
-/config/             @johanna-II
+/scripts/            @johanna-II
 *.py                 @johanna-II
 pyproject.toml       @johanna-II
 poetry.lock          @johanna-II

@@ -5,9 +5,9 @@ from unittest.mock import Mock, patch
 import pytest
 from pytest import approx
 
-from libs.Contract import ContractManager
-from libs.contract_validator import ContractValidator
-from libs.exceptions import APIRequestException, ValidationException
+from billing.contract import ContractManager
+from billing.contract_validator import ContractValidator
+from billing.exceptions import APIRequestException, ValidationException
 
 
 class TestContractManagerExtended:
@@ -21,7 +21,7 @@ class TestContractManagerExtended:
     @pytest.fixture
     def contract_manager(self, mock_client):
         """Create ContractManager with mocked dependencies."""
-        with patch("libs.Contract.BillingAPIClient", return_value=mock_client):
+        with patch("billing.contract.BillingAPIClient", return_value=mock_client):
             manager = ContractManager(
                 month="2024-01", billing_group_id="billing-group-123"
             )

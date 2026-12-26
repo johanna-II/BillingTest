@@ -7,8 +7,8 @@ import pytest
 import requests
 from requests.exceptions import ConnectionError as RequestsConnectionError
 
-from libs.exceptions import APIRequestException
-from libs.http_client import (
+from billing.exceptions import APIRequestException
+from billing.http_client import (
     BillingAPIClient,
     HTTPMethod,
     RetryConfig,
@@ -148,7 +148,7 @@ class TestBillingAPIClientUnit:
         assert "API error: Invalid request" in str(exc_info.value)
 
     # Request method tests
-    @patch("libs.http_client.TelemetryManager")
+    @patch("billing.http_client.TelemetryManager")
     def test_request_success(
         self, _mock_telemetry_cls, api_client, mock_session
     ) -> None:
@@ -341,7 +341,7 @@ class TestRetryDecorator:
 class TestTelemetryManager:
     """Unit tests for TelemetryManager class."""
 
-    @patch("libs.observability.get_telemetry", return_value=None)
+    @patch("billing.observability.get_telemetry", return_value=None)
     def test_telemetry_disabled(self, mock_get_telemetry) -> None:
         """Test telemetry when not available."""
         manager = TelemetryManager()
@@ -355,7 +355,7 @@ class TestTelemetryManager:
             endpoint="/test", method="GET", status_code=200, response_time=0.1
         )
 
-    @patch("libs.observability.get_telemetry")
+    @patch("billing.observability.get_telemetry")
     def test_telemetry_enabled(self, mock_get_telemetry) -> None:
         """Test telemetry when available."""
         mock_telemetry = Mock()

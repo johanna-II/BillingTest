@@ -4,8 +4,8 @@ from datetime import datetime
 
 import pytest
 
-from libs.Credit import CreditCalculator
-from libs.exceptions import ValidationException
+from billing.credit import CreditCalculator
+from billing.exceptions import ValidationException
 
 
 class TestCreditCalculator:

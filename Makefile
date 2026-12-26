@@ -39,7 +39,7 @@ PYTHON := python
 PIP := $(PYTHON) -m pip
 
 # Directories
-LIBS_DIR := libs
+PACKAGE_DIR := src/billing
 TESTS_DIR := tests
 UNIT_DIR := $(TESTS_DIR)/unit
 INT_DIR := $(TESTS_DIR)/integration
@@ -50,41 +50,37 @@ COV_MIN := 80
 
 # Installation targets
 install:
-	$(PIP) install --upgrade pip
-	$(PIP) install -r requirements.txt
-	$(PIP) install -r requirements-test.txt
+	poetry install --no-interaction
 
 install-dev: install
-	$(PIP) install pre-commit
-	pre-commit install
+	poetry run pre-commit install
 
 # Test targets - Optimized execution order
 test: static unit
 	@echo "✅ All static checks passed, running tests..."
-	@$(PYTHON) tests/run_all_tests.py --suite all
+	@$(PYTHON) scripts/run_tests.py --local
 
 test-fast:
-	@$(PYTHON) tests/run_all_tests.py --suite all --no-parallel
+	@$(PYTHON) -m pytest $(UNIT_DIR) -v --tb=short -n auto
 
 # Individual test suites
 unit:
 	@echo "🧪 Running unit tests..."
 	@$(PYTHON) -m pytest $(UNIT_DIR) -v --tb=short \
-		--cov=$(LIBS_DIR) --cov-report=term-missing \
+		--cov=src/billing --cov-report=term-missing \
 		-n auto
 
 integration:
 	@echo "🔗 Running integration tests..."
 	@$(PYTHON) -m pytest $(INT_DIR) -v --tb=short \
-		--cov=$(LIBS_DIR) --cov-report=term-missing \
-		-n 4
+		--cov=src/billing --cov-report=term-missing \
+		--use-mock -n 2
 
 contract:
 	@echo "📜 Running contract tests..."
 	@$(PYTHON) -m pytest $(CONTRACT_DIR) -v --tb=short \
-		--cov=$(LIBS_DIR) --cov-report=term-missing \
-		--ignore=$(CONTRACT_DIR)/test_billing_provider_v3.py \
-		--ignore=$(CONTRACT_DIR)/test_billing_consumer_v3.py
+		--cov=src/billing --cov-report=term-missing \
+		--use-mock
 
 # Static analysis
 static: lint type-check
@@ -101,7 +97,7 @@ format:
 
 type-check:
 	@echo "🔤 Type checking..."
-	@mypy $(LIBS_DIR) --ignore-missing-imports
+	@mypy $(PACKAGE_DIR) --ignore-missing-imports
 
 # Coverage and monitoring
 coverage:
@@ -112,17 +108,17 @@ coverage:
 
 monitor:
 	@echo "📈 Monitoring test performance..."
-	@$(PYTHON) tests/test_monitor.py --save-baseline
+	@$(PYTHON) scripts/test_performance_monitor.py --save-baseline
 
 benchmark:
 	@echo "⚡ Running benchmarks..."
-	@$(PYTHON) -m pytest $(UNIT_DIR) --benchmark-only -v
+	@$(PYTHON) -m pytest $(TESTS_DIR)/performance --benchmark-only -v
 
 # CI/CD targets
 ci-test: clean
 	@echo "🚀 Running CI test pipeline..."
 	@make static
-	@$(PYTHON) tests/run_all_tests.py --suite all --use-mock
+	@$(PYTHON) scripts/run_tests.py --local
 
 pre-commit:
 	@pre-commit run --all-files

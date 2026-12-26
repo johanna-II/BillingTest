@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from libs.http_client import BillingAPIClient
+from billing.http_client import BillingAPIClient
 
 # Add project root to sys.path for imports
 sys.path.insert(

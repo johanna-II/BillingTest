@@ -9,13 +9,13 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from libs.constants import (
+from billing.constants import (
     AdjustmentTarget,
     AdjustmentType,
     CounterType,
     CreditType,
 )
-from libs.constants import BatchJobCode as JobCode
+from billing.constants import BatchJobCode as JobCode
 from tests.integration.base_integration import BaseIntegrationTest
 
 logger = logging.getLogger(__name__)

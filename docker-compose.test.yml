@@ -21,11 +21,11 @@ services:
       - MOCK_SERVER_PORT=5000
     command: >
       python -m pytest
-      --cov=libs
+      --cov=src/billing
       --cov-report=term-missing
       --cov-report=html
       --cov-report=xml
-      --cov-omit=libs/observability/*
+      --cov-omit=src/billing/observability/*
       tests/unit
       -v
       --use-mock
@@ -62,7 +62,7 @@ services:
       - ./report:/app/report
     environment:
       - PYTHONUNBUFFERED=1
-    command: python -m pytest tests/unit --cov=libs -q
+    command: python -m pytest tests/unit --cov=src/billing -q
     networks:
       - test-network
 
@@ -80,7 +80,7 @@ services:
       - ./report:/app/report
     environment:
       - PYTHONUNBUFFERED=1
-    command: python -m pytest tests/unit --cov=libs -q
+    command: python -m pytest tests/unit --cov=src/billing -q
     networks:
       - test-network
 
@@ -92,12 +92,12 @@ services:
     ports:
       - "5000:5000"
     environment:
-      - FLASK_APP=mock_server/app.py
+      - FLASK_APP=mock_server.app
       - FLASK_ENV=development
       - PYTHONUNBUFFERED=1
-      - MOCK_DATA_PATH=/app/mock_server/test_data.json
+      - MOCK_DATA_PATH=/app/src/mock_server/test_data.json
     volumes:
-      - ./mock_server:/app/mock_server
+      - ./src/mock_server:/app/src/mock_server
       - ./docs/openapi:/app/docs/openapi
     # Resource limits for mock server
     deploy:
@@ -159,7 +159,7 @@ services:
       --reruns-delay=3
       --max-worker-restart=15
       --dist=loadfile
-      --cov=libs
+      --cov=src/billing
       --cov-report=term-missing
       --cov-report=xml:coverage-integration.xml
       --junit-xml=test-results-integration.xml
@@ -201,7 +201,6 @@ services:
     shm_size: '4gb'
     command: >
       python -m pytest
-      tests/integration/test_complete_450_combinations.py
       tests/integration/test_all_business_combinations.py
       tests/integration/test_comprehensive_business_logic.py
       -v
@@ -279,7 +278,7 @@ services:
       - PYTHONUNBUFFERED=1
     command: >
       bash -c "
-        bandit -r libs/ -f json -o report/security_scan.json;
+        bandit -r src/billing/ -f json -o report/security_scan.json;
         python -m pytest tests/security/ -v
       "
     networks:

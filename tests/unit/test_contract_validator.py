@@ -4,8 +4,8 @@ from decimal import Decimal
 
 import pytest
 
-from libs.contract_validator import ContractValidator
-from libs.exceptions import ValidationException
+from billing.contract_validator import ContractValidator
+from billing.exceptions import ValidationException
 
 
 class TestContractValidator:

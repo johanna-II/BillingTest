@@ -2,11 +2,16 @@
 
 from decimal import Decimal
 
-from libs.adjustment_calculator import AdjustmentCalculator
-from libs.billing_calculator import BillingCalculator, Discount, DiscountType, LineItem
-from libs.constants import AdjustmentType
-from libs.contract_validator import ContractValidator
-from libs.metering_calculator import MeteringCalculator
+from billing.adjustment_calculator import AdjustmentCalculator
+from billing.billing_calculator import (
+    BillingCalculator,
+    Discount,
+    DiscountType,
+    LineItem,
+)
+from billing.constants import AdjustmentType
+from billing.contract_validator import ContractValidator
+from billing.metering_calculator import MeteringCalculator
 
 
 class TestPropertyBasedCalculators:

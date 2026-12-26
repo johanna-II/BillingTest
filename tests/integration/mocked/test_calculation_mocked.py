@@ -8,7 +8,7 @@ import re
 import pytest
 import responses
 
-from libs.Calculation import CalculationManager
+from billing.calculation import CalculationManager
 
 
 class TestCalculationMocked:

@@ -4,8 +4,8 @@ from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 
-from libs.Calculation import CalculationManager
-from libs.exceptions import APIRequestException
+from billing.calculation import CalculationManager
+from billing.exceptions import APIRequestException
 
 
 @pytest.mark.unit
@@ -16,7 +16,7 @@ class TestCalculationManagerUnit:
     def setup(self):
         """Set up test fixtures - autouse ensures isolation per test."""
         # Create fresh mocks for each test to ensure isolation in parallel execution
-        self.patcher = patch("libs.Calculation.BillingAPIClient")
+        self.patcher = patch("billing.calculation.BillingAPIClient")
         mock_client_class = self.patcher.start()
 
         self.mock_client = MagicMock()
@@ -144,7 +144,7 @@ class TestCalculationManagerUnit:
 class TestCalculationEdgeCases:
     """Test edge cases and boundary conditions."""
 
-    @patch("libs.Calculation.BillingAPIClient")
+    @patch("billing.calculation.BillingAPIClient")
     def test_month_format_variations(self, mock_client_class) -> None:
         """Test various month format inputs."""
         mock_client = Mock()
@@ -156,7 +156,7 @@ class TestCalculationEdgeCases:
             calc = CalculationManager(month=month, uuid="test-uuid")
             assert calc.month == month
 
-    @patch("libs.Calculation.BillingAPIClient")
+    @patch("billing.calculation.BillingAPIClient")
     def test_uuid_variations(self, mock_client_class) -> None:
         """Test various UUID formats."""
         mock_client = Mock()
@@ -174,7 +174,7 @@ class TestCalculationEdgeCases:
             calc = CalculationManager(month="2024-01", uuid=uuid_val)
             assert calc.uuid == uuid_val
 
-    @patch("libs.Calculation.BillingAPIClient")
+    @patch("billing.calculation.BillingAPIClient")
     def test_concurrent_calculations(self, mock_client_class) -> None:
         """Test handling of concurrent calculation requests."""
         mock_client = Mock()

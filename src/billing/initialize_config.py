@@ -8,16 +8,16 @@ from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass, field
 from typing import Any, Protocol, TypeVar
 
-from .Adjustment import AdjustmentManager
-from .Calculation import CalculationManager
+from .adjustment import AdjustmentManager
+from .calculation import CalculationManager
 from .constants import PaymentStatus
-from .Contract import ContractManager
-from .Credit import CreditManager
+from .contract import ContractManager
+from .credit import CreditManager
 from .exceptions import ConfigurationException
 from .http_client import BillingAPIClient
-from .Metering import MeteringManager
+from .metering import MeteringManager
 from .payment_api_client import PaymentAPIClient
-from .Payments import PaymentManager
+from .payments import PaymentManager
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +80,7 @@ class ModuleConfigLoader(ConfigLoader):
         Raises:
             ConfigurationException: If configuration cannot be loaded
         """
-        module_name = f"config.{environment}_{member}"
+        module_name = f"billing.config.{environment}_{member}"
 
         try:
             # Dynamic import with better error handling
@@ -89,7 +89,7 @@ class ModuleConfigLoader(ConfigLoader):
         except ImportError as e:
             msg = (
                 f"Configuration module not found: {module_name}. "
-                f"Please ensure config/{environment}_{member}.py exists."
+                f"Please ensure src/billing/config/{environment}_{member}.py exists."
             )
             raise ConfigurationException(msg) from e
 
@@ -391,7 +391,7 @@ class InitializeConfig:
         # Initialize API client if using custom factory
         self._manager_factory: ManagerFactory
         if manager_factory is None:
-            from config import url
+            from billing.config import url
 
             if use_mock:
                 # For mock mode, create BillingAPIClient with use_mock=True

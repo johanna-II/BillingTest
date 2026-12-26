@@ -4,8 +4,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from libs.Contract import ContractManager
-from libs.exceptions import ValidationException
+from billing.contract import ContractManager
+from billing.exceptions import ValidationException
 
 
 class TestContractManagerUnit:
@@ -19,7 +19,7 @@ class TestContractManagerUnit:
     @pytest.fixture
     def contract_manager(self, mock_client):
         """Create ContractManager with mocked dependencies."""
-        with patch("libs.Contract.BillingAPIClient", return_value=mock_client):
+        with patch("billing.contract.BillingAPIClient", return_value=mock_client):
             manager = ContractManager(
                 month="2024-01", billing_group_id="billing-group-123"
             )
@@ -103,7 +103,7 @@ class TestContractManagerUnit:
 class TestContractEdgeCases:
     """Test edge cases and boundary conditions."""
 
-    @patch("libs.Contract.BillingAPIClient")
+    @patch("billing.contract.BillingAPIClient")
     def test_empty_billing_group_id(self, mock_client_class) -> None:
         """Test with empty billing group ID."""
         mock_client = Mock()
@@ -115,7 +115,7 @@ class TestContractEdgeCases:
         ):
             ContractManager(month="2024-01", billing_group_id="")
 
-    @patch("libs.Contract.BillingAPIClient")
+    @patch("billing.contract.BillingAPIClient")
     def test_long_contract_name(self, mock_client_class) -> None:
         """Test with very long contract name."""
         mock_client = Mock()
@@ -134,7 +134,7 @@ class TestContractEdgeCases:
         call_args = mock_client.put.call_args
         assert call_args[1]["json_data"]["name"] == long_name
 
-    @patch("libs.Contract.BillingAPIClient")
+    @patch("billing.contract.BillingAPIClient")
     def test_special_characters_in_ids(self, mock_client_class) -> None:
         """Test with special characters in IDs."""
         mock_client = Mock()

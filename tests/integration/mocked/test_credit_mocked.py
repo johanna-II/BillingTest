@@ -8,8 +8,8 @@ import re
 import pytest
 import responses
 
-from libs.constants import CreditType
-from libs.Credit import CreditManager
+from billing.constants import CreditType
+from billing.credit import CreditManager
 
 
 class TestCreditMocked:

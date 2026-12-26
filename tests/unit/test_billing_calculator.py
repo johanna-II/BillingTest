@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from libs.billing_calculator import (
+from billing.billing_calculator import (
     BillingCalculator,
     Discount,
     DiscountType,

@@ -40,12 +40,12 @@ RUN pip install --no-cache-dir \
 # Copy project files with read-only permissions
 # SonarQube: Recursive COPY is safe here due to comprehensive .dockerignore
 # .dockerignore excludes: git files, IDE configs, secrets, logs, build artifacts
-# Only test-necessary files (libs/, tests/, config/) are actually needed
+# Only test-necessary files (src/, tests/) are actually needed
 # Using 555 permissions for both files and directories
 COPY --chown=testuser:testuser --chmod=555 . .
 
 # Set Python path
-ENV PYTHONPATH=/app
+ENV PYTHONPATH=/app/src:/app
 
 # Create directories for test outputs
 RUN mkdir -p /app/htmlcov /app/report && \
@@ -56,11 +56,11 @@ USER testuser
 
 # Default command runs tests with coverage
 CMD ["python", "-m", "pytest", \
-     "--cov=libs", \
+     "--cov=src/billing", \
      "--cov-report=term-missing", \
      "--cov-report=html", \
      "--cov-report=xml", \
-     "--cov-omit=libs/observability/*", \
+     "--cov-omit=src/billing/observability/*", \
      "tests/unit", \
      "-v"]
 
@@ -78,9 +78,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy essential directories with read-only permissions
 # Using 555 for all content (directories need execute, Python files run through interpreter)
-COPY --chown=testuser:testuser --chmod=555 libs/ ./libs/
+COPY --chown=testuser:testuser --chmod=555 src/ ./src/
 COPY --chown=testuser:testuser --chmod=555 tests/ ./tests/
-COPY --chown=testuser:testuser --chmod=555 config/ ./config/
 
 # Ensure proper ownership
 RUN chown -R testuser:testuser /app
@@ -88,7 +87,7 @@ RUN chown -R testuser:testuser /app
 # Switch to non-root user
 USER testuser
 
-ENV PYTHONPATH=/app
+ENV PYTHONPATH=/app/src:/app
 
 # Run tests without coverage for speed
 CMD ["python", "-m", "pytest", "tests/unit", "-q"]

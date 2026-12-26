@@ -4,9 +4,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from libs.constants import CounterType
-from libs.exceptions import ValidationException
-from libs.Metering import MeteringManager
+from billing.constants import CounterType
+from billing.exceptions import ValidationException
+from billing.metering import MeteringManager
 
 
 class TestMeteringValidation:

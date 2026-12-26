@@ -90,10 +90,10 @@ echo.
 echo   Code quality:
 echo     ruff check .
 echo     black .
-echo     mypy libs --ignore-missing-imports
+echo     mypy src/billing --ignore-missing-imports
 echo.
 echo   Coverage:
-echo     pytest --cov=libs --cov-report=html
+echo     pytest --cov=src/billing --cov-report=html
 echo     start htmlcov\index.html
 echo.
 echo   Mock Server:
@@ -105,9 +105,9 @@ echo     npm install
 echo     npm run dev
 echo.
 echo Documentation:
-echo   - README.md         - Quick start
-echo   - PORTFOLIO.md      - Technical details
-echo   - IMPROVEMENTS_KR.md - Improvements (Korean)
+echo   - README.md          - Overview and quick start
+echo   - docs/QUICK_START.md - Developer quick start
+echo   - docs/PORTFOLIO.md  - Technical case study
 echo.
 echo Happy coding! ^_^
 echo.

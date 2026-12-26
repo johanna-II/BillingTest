@@ -35,8 +35,11 @@ BENCHMARK_CONFIG = {
 
 
 @pytest.fixture(scope="module")
-def test_session():
+def test_session(mock_server_url):
     """Create a requests session for performance tests."""
+    global BASE_URL
+    if mock_server_url:
+        BASE_URL = mock_server_url
     session = requests.Session()
     session.headers.update(HEADERS)
     yield session
@@ -142,13 +145,15 @@ def test_batch_job_performance(benchmark, test_session):
 
 
 @pytest.mark.performance
-def test_concurrent_requests():
+def test_concurrent_requests(mock_server_url):
     """Simple concurrent request test (not a benchmark).
 
     Note: Each thread creates its own session to ensure thread-safety.
     requests.Session is not guaranteed to be thread-safe.
     """
     import concurrent.futures
+
+    base_url = mock_server_url or BASE_URL
 
     def make_request():
         """Make a single request with its own session for thread-safety."""
@@ -171,7 +176,7 @@ def test_concurrent_requests():
         }
 
         try:
-            response = session.post(f"{BASE_URL}/billing/meters", json=metering_data)
+            response = session.post(f"{base_url}/billing/meters", json=metering_data)
             return response
         finally:
             session.close()

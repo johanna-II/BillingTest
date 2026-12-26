@@ -5,8 +5,8 @@ from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 
-from libs.exceptions import ConfigurationException
-from libs.InitializeConfig import (
+from billing.exceptions import ConfigurationException
+from billing.initialize_config import (
     ConfigurationManager,
     EnvironmentConfig,
     ModuleConfigLoader,
@@ -18,7 +18,7 @@ class TestConfigurationManagerUnit:
 
     def test_load_config_success(self) -> None:
         """Test successful configuration loading."""
-        with patch("libs.InitializeConfig.ModuleConfigLoader") as mock_loader_class:
+        with patch("billing.initialize_config.ModuleConfigLoader") as mock_loader_class:
             mock_loader = Mock()
             mock_loader_class.return_value = mock_loader
 
@@ -37,7 +37,7 @@ class TestConfigurationManagerUnit:
             assert config.billing_group_id == "bg-123"
             mock_loader.load.assert_called_once_with("alpha", "kr")
 
-    @patch("libs.InitializeConfig.importlib.import_module")
+    @patch("billing.initialize_config.importlib.import_module")
     def test_load_config_module_not_found(self, mock_import) -> None:
         """Test configuration loading when module not found."""
         mock_import.side_effect = ImportError("Module not found")
@@ -49,7 +49,7 @@ class TestConfigurationManagerUnit:
 
         assert "Configuration module not found" in str(exc_info.value)
 
-    @patch("libs.InitializeConfig.importlib.import_module")
+    @patch("billing.initialize_config.importlib.import_module")
     def test_load_config_missing_test_config(self, mock_import) -> None:
         """Test configuration loading when test_config is missing."""
         mock_module = Mock()
@@ -63,7 +63,7 @@ class TestConfigurationManagerUnit:
 
         assert "Invalid configuration type" in str(exc_info.value)
 
-    @patch("libs.InitializeConfig.importlib.import_module")
+    @patch("billing.initialize_config.importlib.import_module")
     def test_load_config_dict_format(self, mock_import) -> None:
         """Test loading configuration from dictionary format."""
         mock_module = Mock()
@@ -83,7 +83,7 @@ class TestConfigurationManagerUnit:
         assert config.billing_group_id == "dict-bg-123"
         assert config.project_id == ["proj-1"]
 
-    @patch("libs.InitializeConfig.importlib.import_module")
+    @patch("billing.initialize_config.importlib.import_module")
     def test_load_config_legacy_format(self, mock_import) -> None:
         """Test loading configuration from legacy config attribute."""
         # Use MagicMock instead of Mock to ensure attribute access works properly
@@ -225,7 +225,7 @@ class TestConfigurationEdgeCases:
         assert config.billing_group_id == "bg-123/456#test"
         assert "proj@123" in config.project_id
 
-    @patch("libs.InitializeConfig.importlib.import_module")
+    @patch("billing.initialize_config.importlib.import_module")
     def test_config_with_extra_fields(self, mock_import) -> None:
         """Test loading config with extra fields (should be ignored)."""
         mock_module = Mock()

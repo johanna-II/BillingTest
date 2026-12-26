@@ -25,7 +25,7 @@ RUN if [ -f requirements-mock.txt ]; then \
 # Copy mock server code with read-only permissions
 # Note: Selectively copying only required directories instead of entire project
 # Using 555 permissions for both files and directories (Python executes through interpreter)
-COPY --chown=mockuser:mockuser --chmod=555 mock_server /app/mock_server
+COPY --chown=mockuser:mockuser --chmod=555 src/mock_server /app/src/mock_server
 
 # Create docs directory structure
 # Note: OpenAPI specs are excluded by .dockerignore for security
@@ -35,7 +35,7 @@ RUN mkdir -p /app/docs/openapi && chown -R mockuser:mockuser /app/docs \
 && chown -R mockuser:mockuser /app
 
 # Set Python path
-ENV PYTHONPATH=/app
+ENV PYTHONPATH=/app/src
 
 # Expose port
 EXPOSE 5000

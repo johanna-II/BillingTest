@@ -4,9 +4,9 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from libs.Batch import BatchManager
-from libs.constants import BatchJobCode
-from libs.exceptions import APIRequestException, ValidationException
+from billing.batch import BatchManager
+from billing.constants import BatchJobCode
+from billing.exceptions import APIRequestException, ValidationException
 
 
 class TestBatchManagerUnit:
@@ -20,7 +20,7 @@ class TestBatchManagerUnit:
     @pytest.fixture
     def batch_manager(self, mock_client):
         """Create BatchManager with mocked dependencies."""
-        with patch("libs.Batch.BillingAPIClient", return_value=mock_client):
+        with patch("billing.batch.BillingAPIClient", return_value=mock_client):
             manager = BatchManager("2024-01")
             manager._client = mock_client
             return manager

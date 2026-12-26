@@ -69,9 +69,18 @@ class OptimizedMockServerManager:
             logger.info(f"Mock server already running on port {self.port}")
             return
 
+        from pathlib import Path
+
         env = os.environ.copy()
         env["MOCK_SERVER_PORT"] = str(self.port)
         env["MOCK_OPTIMIZE_MODE"] = "true"  # Enable optimizations in mock server
+        src_dir = str(Path(__file__).resolve().parents[2] / "src")
+        existing_pythonpath = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = (
+            f"{src_dir}{os.pathsep}{existing_pythonpath}"
+            if existing_pythonpath
+            else src_dir
+        )
 
         # Start server process with optimized settings
         self.process = subprocess.Popen(

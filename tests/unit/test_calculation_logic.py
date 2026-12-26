@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from libs.Calculation import CalculationManager
+from billing.calculation import CalculationManager
 
 
 class TestCalculationLogic:

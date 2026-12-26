@@ -131,19 +131,19 @@ echo "    $PYTEST_CMD tests/integration/ --use-mock -v  # Integration tests"
 echo "    $PYTEST_CMD --use-mock              # All tests"
 echo ""
 echo "  Code quality:"
-echo "    ruff check .                        # Lint code"
-echo "    black .                             # Format code"
-echo "    mypy libs --ignore-missing-imports  # Type check"
+echo "    ruff check .                               # Lint code"
+echo "    black .                                    # Format code"
+echo "    mypy src/billing --ignore-missing-imports  # Type check"
 echo ""
 echo "  Coverage:"
-echo "    $PYTEST_CMD --cov=libs --cov-report=html"
+echo "    $PYTEST_CMD --cov=src/billing --cov-report=html"
 echo "    open htmlcov/index.html"
 echo ""
 
 if [[ "$DOCKER_AVAILABLE" = true ]]; then
     echo "  Mock Server:"
     echo "    python -m mock_server.run_server   # Start locally"
-    echo "    docker-compose -f docker-compose.test.yml up mock-server"
+    echo "    docker compose -f docker-compose.test.yml up mock-server"
     echo ""
 fi
 
@@ -155,16 +155,16 @@ if [[ "$NODE_AVAILABLE" = true ]]; then
 fi
 
 echo "  Useful commands:"
-echo "    python tests/run_all_tests.py --suite=all  # Run all tests with runner"
+echo "    python scripts/run_tests.py --local        # Run test suites locally"
 echo "    python scripts/analyze_flaky_tests.py      # Analyze flaky tests"
 echo ""
 
 echo -e "${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}\n"
 
 echo "📖 Documentation:"
-echo "  - README.md         - Quick start and overview"
-echo "  - PORTFOLIO.md      - Detailed technical breakdown"
-echo "  - IMPROVEMENTS_KR.md - Improvement suggestions (Korean)"
+echo "  - README.md           - Overview and quick start"
+echo "  - docs/QUICK_START.md - Developer quick start"
+echo "  - docs/PORTFOLIO.md   - Detailed technical case study"
 echo ""
 
 echo -e "${GREEN}Happy coding! 🎉${NC}\n"

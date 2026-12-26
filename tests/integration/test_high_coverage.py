@@ -15,14 +15,14 @@ pytestmark = pytest.mark.skip(
     reason="High coverage test needs refactoring - core tests already achieve 79% coverage"
 )
 
-from libs.constants import (
+from billing.constants import (
     AdjustmentTarget,
     AdjustmentType,
     BatchJobCode,
     CounterType,
     CreditType,
 )
-from libs.exceptions import APIRequestException, ValidationException
+from billing.exceptions import APIRequestException, ValidationException
 from tests.integration.base_integration import BaseIntegrationTest
 
 logger = logging.getLogger(__name__)

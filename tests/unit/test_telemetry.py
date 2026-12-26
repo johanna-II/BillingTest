@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, Mock, patch
 import pytest
 
 try:
-    from libs.observability.telemetry import (
+    from billing.observability.telemetry import (
         TelemetryManager,
         configure_telemetry,
         get_telemetry,
@@ -43,11 +43,11 @@ class TestTelemetryUnit:
         """Create TelemetryManager with mocked dependencies."""
         with (
             patch(
-                "libs.observability.telemetry.trace.get_tracer",
+                "billing.observability.telemetry.trace.get_tracer",
                 return_value=mock_tracer,
             ),
             patch(
-                "libs.observability.telemetry.metrics.get_meter",
+                "billing.observability.telemetry.metrics.get_meter",
                 return_value=mock_meter,
             ),
         ):
@@ -154,17 +154,17 @@ class TestTelemetryUnit:
 
     def test_get_telemetry_disabled(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Test get_telemetry when disabled."""
-        import libs.observability.telemetry
+        import billing.observability.telemetry
 
         monkeypatch.setenv("ENABLE_TELEMETRY", "false")
-        monkeypatch.setattr(libs.observability.telemetry, "_telemetry_instance", None)
+        monkeypatch.setattr(billing.observability.telemetry, "_telemetry_instance", None)
 
         telemetry = get_telemetry()
         assert telemetry is None
 
-    @patch("libs.observability.telemetry.Resource")
-    @patch("libs.observability.telemetry.TracerProvider")
-    @patch("libs.observability.telemetry.MeterProvider")
+    @patch("billing.observability.telemetry.Resource")
+    @patch("billing.observability.telemetry.TracerProvider")
+    @patch("billing.observability.telemetry.MeterProvider")
     def test_configure_telemetry_with_jaeger(
         self,
         mock_meter_provider,
@@ -177,7 +177,7 @@ class TestTelemetryUnit:
         monkeypatch.setenv("OTLP_ENDPOINT", "localhost:4317")
         monkeypatch.setenv("OTLP_INSECURE", "true")
 
-        with patch("libs.observability.telemetry.OTLPSpanExporter") as mock_otlp:
+        with patch("billing.observability.telemetry.OTLPSpanExporter") as mock_otlp:
             configure_telemetry()
 
             mock_otlp.assert_called_once()
@@ -237,10 +237,10 @@ class TestTelemetryUnit:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Test operations when telemetry is disabled."""
-        import libs.observability.telemetry
+        import billing.observability.telemetry
 
         monkeypatch.setenv("ENABLE_TELEMETRY", "false")
-        monkeypatch.setattr(libs.observability.telemetry, "_telemetry_instance", None)
+        monkeypatch.setattr(billing.observability.telemetry, "_telemetry_instance", None)
 
         telemetry = get_telemetry()
         assert telemetry is None

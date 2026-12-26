@@ -3,7 +3,7 @@
 import logging
 from typing import TYPE_CHECKING, Any
 
-from config import url
+from billing.config import url
 
 from .contract_validator import ContractValidator
 from .exceptions import APIRequestException

@@ -70,12 +70,17 @@ SWAGGER_UI_TEMPLATE = """
 """
 
 
+def _get_spec_path() -> Path:
+    """Resolve path to OpenAPI specification file."""
+    return Path(__file__).resolve().parents[2] / "docs" / "openapi" / OPENAPI_SPEC_FILE
+
+
 @swagger_bp.route("/", methods=["GET"])
 @swagger_bp.route("/index.html", methods=["GET"])
 def swagger_ui():
     """Serve Swagger UI."""
     # Load OpenAPI spec
-    spec_path = Path(__file__).parent.parent / "docs" / "openapi" / OPENAPI_SPEC_FILE
+    spec_path = _get_spec_path()
 
     if not spec_path.exists():
         return OPENAPI_SPEC_NOT_FOUND, 404
@@ -91,7 +96,7 @@ def swagger_ui():
 @swagger_bp.route("/openapi.json", methods=["GET"])
 def openapi_json():
     """Serve OpenAPI spec as JSON."""
-    spec_path = Path(__file__).parent.parent / "docs" / "openapi" / OPENAPI_SPEC_FILE
+    spec_path = _get_spec_path()
 
     if not spec_path.exists():
         return {"error": OPENAPI_SPEC_NOT_FOUND}, 404
@@ -103,7 +108,7 @@ def openapi_json():
 @swagger_bp.route("/openapi.yaml", methods=["GET"])
 def openapi_yaml():
     """Serve OpenAPI spec as YAML."""
-    spec_path = Path(__file__).parent.parent / "docs" / "openapi" / OPENAPI_SPEC_FILE
+    spec_path = _get_spec_path()
 
     if not spec_path.exists():
         return OPENAPI_SPEC_NOT_FOUND, 404

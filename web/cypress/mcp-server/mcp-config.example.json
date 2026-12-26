@@ -4,7 +4,7 @@
     "cypress-controller": {
       "command": "node",
       "args": [
-        "./web/cypress/mcp-server/dist/index.js"
+        "./dist/index.js"
       ],
       "env": {},
       "description": "Control Cypress E2E tests through AI",

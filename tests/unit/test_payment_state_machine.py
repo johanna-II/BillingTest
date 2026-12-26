@@ -2,9 +2,9 @@
 
 import pytest
 
-from libs.constants import PaymentStatus
-from libs.exceptions import ValidationException
-from libs.payment_state_machine import PaymentStateMachine
+from billing.constants import PaymentStatus
+from billing.exceptions import ValidationException
+from billing.payment_state_machine import PaymentStateMachine
 
 
 class TestPaymentStateMachine:

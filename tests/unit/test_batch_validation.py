@@ -4,9 +4,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from libs.Batch import BatchManager
-from libs.constants import BatchJobCode
-from libs.exceptions import ValidationException
+from billing.batch import BatchManager
+from billing.constants import BatchJobCode
+from billing.exceptions import ValidationException
 
 
 class TestBatchValidation:
@@ -21,7 +21,7 @@ class TestBatchValidation:
     def test_validate_month_format_valid(self):
         """Test valid month formats."""
         # Should not raise
-        from libs.batch_validator import BatchValidator
+        from billing.batch_validator import BatchValidator
 
         BatchValidator.validate_month_format("2024-01")
         BatchValidator.validate_month_format("2024-12")
@@ -29,7 +29,7 @@ class TestBatchValidation:
 
     def test_validate_month_format_invalid(self):
         """Test invalid month formats."""
-        from libs.batch_validator import BatchValidator
+        from billing.batch_validator import BatchValidator
 
         invalid_formats = [
             "2024",  # Missing month

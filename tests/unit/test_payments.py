@@ -4,9 +4,9 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from libs.constants import PaymentStatus
-from libs.exceptions import APIRequestException
-from libs.Payments import PaymentManager
+from billing.constants import PaymentStatus
+from billing.exceptions import APIRequestException
+from billing.payments import PaymentManager
 
 
 class TestPaymentManagerUnit:
@@ -20,7 +20,7 @@ class TestPaymentManagerUnit:
     @pytest.fixture
     def payment_manager(self, mock_client):
         """Create PaymentManager with mocked dependencies."""
-        with patch("libs.Payments.PaymentAPIClient", return_value=mock_client):
+        with patch("billing.payments.PaymentAPIClient", return_value=mock_client):
             manager = PaymentManager(month="2024-01", uuid="test-uuid-123")
             manager._client = mock_client
             return manager

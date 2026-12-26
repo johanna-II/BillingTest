@@ -2,8 +2,8 @@
 
 import pytest
 
-from libs.exceptions import ValidationException
-from libs.Payments import PaymentStatus, PaymentValidator
+from billing.exceptions import ValidationException
+from billing.payments import PaymentStatus, PaymentValidator
 
 
 class TestPaymentValidator:

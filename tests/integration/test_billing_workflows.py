@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from libs.constants import (
+from billing.constants import (
     AdjustmentTarget,
     AdjustmentType,
     CounterType,

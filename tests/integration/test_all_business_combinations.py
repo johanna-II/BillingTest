@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from libs.constants import AdjustmentTarget, AdjustmentType, CounterType, CreditType
+from billing.constants import AdjustmentTarget, AdjustmentType, CounterType, CreditType
 from tests.integration.base_integration import BaseIntegrationTest
 
 logger = logging.getLogger(__name__)

@@ -8,8 +8,8 @@ import re
 import pytest
 import responses
 
-from libs.Adjustment import AdjustmentManager
-from libs.constants import AdjustmentTarget, AdjustmentType
+from billing.adjustment import AdjustmentManager
+from billing.constants import AdjustmentTarget, AdjustmentType
 
 
 class TestAdjustmentMocked:

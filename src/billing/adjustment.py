@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any, TypedDict
 
-from config import url
+from billing.config import url
 
 from .adjustment_calculator import AdjustmentCalculator
 from .constants import DEFAULT_LOCALE, AdjustmentTarget, AdjustmentType

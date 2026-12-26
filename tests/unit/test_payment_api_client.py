@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from libs.payment_api_client import PaymentAPIClient
+from billing.payment_api_client import PaymentAPIClient
 
 
 class TestPaymentAPIClient:

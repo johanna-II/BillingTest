@@ -4,9 +4,9 @@ from datetime import datetime
 
 import pytest
 
-from libs.batch_validator import BatchValidator
-from libs.constants import BatchJobCode
-from libs.exceptions import ValidationException
+from billing.batch_validator import BatchValidator
+from billing.constants import BatchJobCode
+from billing.exceptions import ValidationException
 
 
 class TestBatchValidator:

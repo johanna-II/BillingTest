@@ -4,9 +4,9 @@ from decimal import Decimal
 
 import pytest
 
-from libs.adjustment_calculator import AdjustmentCalculator
-from libs.constants import AdjustmentTarget, AdjustmentType
-from libs.exceptions import ValidationException
+from billing.adjustment_calculator import AdjustmentCalculator
+from billing.constants import AdjustmentTarget, AdjustmentType
+from billing.exceptions import ValidationException
 
 
 class TestAdjustmentCalculator:

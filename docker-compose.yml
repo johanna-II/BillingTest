@@ -37,7 +37,7 @@ services:
       sh -c "
         echo 'Waiting for mock server to be ready...' &&
         sleep 5 &&
-        pytest --use-mock --cov=libs --cov-report=xml:/workspace/coverage-reports/coverage.xml -v
+        pytest --use-mock --cov=src/billing --cov-report=xml:/workspace/coverage-reports/coverage.xml -v
       "
 
 networks:

@@ -2,7 +2,7 @@
 
 from typing import Any, cast
 
-from libs.http_client import BillingAPIClient
+from .http_client import BillingAPIClient
 
 
 class PaymentAPIClient(BillingAPIClient):

@@ -33,8 +33,17 @@ class MockServerManager:
 
     def start(self) -> None:
         """Start the mock server."""
+        from pathlib import Path
+
         env = os.environ.copy()
         env["MOCK_SERVER_PORT"] = str(self.port)
+        src_dir = str(Path(__file__).resolve().parents[2] / "src")
+        existing_pythonpath = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = (
+            f"{src_dir}{os.pathsep}{existing_pythonpath}"
+            if existing_pythonpath
+            else src_dir
+        )
 
         # Start server process
         self.process = subprocess.Popen(

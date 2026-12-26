@@ -4,8 +4,8 @@ from decimal import Decimal
 
 from pytest import approx
 
-from libs.constants import PaymentStatus
-from libs.payment_processor import (
+from billing.constants import PaymentStatus
+from billing.payment_processor import (
     PaymentMethod,
     PaymentProcessor,
     PaymentRequest,

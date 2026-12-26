@@ -168,7 +168,7 @@ class FlakyTestAnalyzer:
 def main():
     """Main entry point."""
     if len(sys.argv) < 2:
-        print("Usage: python analyze_flaky_tests.py report-*.json")
+        print("Usage: python scripts/analyze_flaky_tests.py report-*.json")
         sys.exit(1)
 
     analyzer = FlakyTestAnalyzer()

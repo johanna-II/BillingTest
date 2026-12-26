@@ -5,8 +5,8 @@ from decimal import Decimal
 import pytest
 from pytest import approx
 
-from libs.constants import CounterType
-from libs.metering_aggregator import AggregationDimension, MeteringAggregator
+from billing.constants import CounterType
+from billing.metering_aggregator import AggregationDimension, MeteringAggregator
 
 
 class TestMeteringAggregator:

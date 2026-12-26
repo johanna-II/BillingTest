@@ -10,7 +10,7 @@ from datetime import datetime
 
 import pytest
 
-from libs.constants import AdjustmentTarget, AdjustmentType, CreditType
+from billing.constants import AdjustmentTarget, AdjustmentType, CreditType
 from tests.integration.base_integration import BaseIntegrationTest
 
 logger = logging.getLogger(__name__)

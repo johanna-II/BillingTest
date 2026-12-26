@@ -5,33 +5,37 @@ from typing import Any
 
 import pytest
 
-from libs.Adjustment import AdjustmentManager
-from libs.Batch import BatchManager
-from libs.Calculation import CalculationManager
-from libs.Contract import ContractManager
-from libs.Credit import CreditManager
-from libs.http_client import BillingAPIClient
-from libs.Metering import MeteringManager
-from libs.payment_api_client import PaymentAPIClient
-from libs.Payments import PaymentManager
+from billing.adjustment import AdjustmentManager
+from billing.batch import BatchManager
+from billing.calculation import CalculationManager
+from billing.contract import ContractManager
+from billing.credit import CreditManager
+from billing.http_client import BillingAPIClient
+from billing.metering import MeteringManager
+from billing.payment_api_client import PaymentAPIClient
+from billing.payments import PaymentManager
 
 
+@pytest.mark.mock_required
 class BaseIntegrationTest:
     """Base class for integration tests with common setup."""
 
     @pytest.fixture(scope="function")
-    def api_clients(self, use_mock) -> dict[str, Any]:
+    def api_clients(self, use_mock, request) -> dict[str, Any]:
         """Create API clients based on test configuration.
 
         Function-scoped to ensure proper isolation in parallel execution.
         """
         if use_mock:
-            mock_url = os.environ.get("MOCK_SERVER_URL", "http://localhost:5000")
+            mock_url = os.environ.get("MOCK_SERVER_URL")
+            if not mock_url and "mock_server" in request.fixturenames:
+                mock_url = request.getfixturevalue("mock_server")
+            mock_url = mock_url or "http://localhost:5000"
             billing_client = BillingAPIClient(base_url=mock_url, use_mock=True)
             payment_client = PaymentAPIClient(base_url=mock_url)
         else:
             # Use real API with default configuration
-            from config import url
+            from billing.config import url
 
             billing_client = BillingAPIClient(base_url=url.BASE_BILLING_URL)
             payment_client = PaymentAPIClient(base_url=url.BASE_BILLING_URL)

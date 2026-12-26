@@ -42,8 +42,8 @@ jobs:
 
       - name: Run Bandit security scan
         run: |
-          poetry run bandit -r libs/ -f json -o bandit_report.json || true
-          poetry run bandit -r libs/ -f txt -o bandit_summary.txt || true
+          poetry run bandit -r src/billing/ -f json -o bandit_report.json || true
+          poetry run bandit -r src/billing/ -f txt -o bandit_summary.txt || true
 
       - name: Run pip-audit (dependency vulnerability scan)
         run: |

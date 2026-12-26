@@ -18,6 +18,7 @@ concurrency:
 
 env:
   PYTHON_VERSION: '3.12'
+  PYTHONPATH: 'src'
   USE_MOCK_SERVER: 'true'
   MOCK_SERVER_PORT: '5000'
   PYTEST_RERUN_FAILURES: '3'  # Retry flaky tests
@@ -53,7 +54,7 @@ jobs:
       run: ruff check .
 
     - name: Run mypy
-      run: mypy libs --ignore-missing-imports
+      run: mypy src/billing --ignore-missing-imports
 
   test:
     name: Test Suite - ${{ matrix.test-type }}
@@ -138,7 +139,7 @@ jobs:
           # Unit tests run sequentially to avoid Hypothesis/xdist INTERNALERROR (is_local_module_file)
           pytest tests/${{ matrix.test-type }}/ -v --tb=short \
             --timeout=60 \
-            --cov=libs --cov-report=term-missing \
+            --cov=src/billing --cov-report=term-missing \
             --cov-report=xml:coverage-${{ matrix.test-type }}.xml \
             --junit-xml=test-results-${{ matrix.test-type }}.xml \
             -m "not performance"
@@ -147,7 +148,7 @@ jobs:
           # No -n flag - Pact needs sequential execution
           pytest tests/${{ matrix.test-type }}/ -v --tb=short \
             --timeout=300 \
-            --cov=libs --cov-report=term-missing \
+            --cov=src/billing --cov-report=term-missing \
             --cov-report=xml:coverage-${{ matrix.test-type }}.xml \
             --junit-xml=test-results-${{ matrix.test-type }}.xml \
             --use-mock \
@@ -344,7 +345,7 @@ jobs:
         pytest tests/performance/ -v --tb=short \
           --timeout=300 \
           --junit-xml=test-results-performance.xml \
-          --cov=libs \
+          --cov=src/billing \
           --cov-report=xml:coverage-performance.xml \
           --cov-report=term-missing
       env:
@@ -600,7 +601,7 @@ jobs:
             --reruns-delay=2 \
             --max-worker-restart=15 \
             --dist=loadfile \
-            --cov=libs \
+            --cov=src/billing \
             --cov-report=term-missing \
             --cov-report=xml:coverage-integration.xml \
             --junit-xml=test-results-integration.xml \
@@ -672,7 +673,7 @@ jobs:
             --tb=short \
             -n auto \
             --timeout=60 \
-            --cov=libs \
+            --cov=src/billing \
             --cov-report=term-missing \
             --cov-report=xml:coverage-component.xml \
             --junit-xml=test-results-component.xml

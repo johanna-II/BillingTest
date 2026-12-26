@@ -8,7 +8,7 @@ import logging
 
 import pytest
 
-from libs.constants import AdjustmentTarget, AdjustmentType, CounterType
+from billing.constants import AdjustmentTarget, AdjustmentType, CounterType
 from tests.integration.base_integration import BaseIntegrationTest
 
 logger = logging.getLogger(__name__)

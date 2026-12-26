@@ -18,8 +18,8 @@ DOCKER_COMPOSE_TEST_FILE = "docker-compose.test.yml"
 # Coverage options
 COV_REPORT_TERM_MISSING = "--cov-report=term-missing"
 COV_REPORT_XML = "--cov-report=xml"
-COV_OMIT_OBSERVABILITY = "--cov-omit=libs/observability/*"
-COV_LIBS = "--cov=libs"
+COV_OMIT_OBSERVABILITY = "--cov-omit=src/billing/observability/*"
+COV_LIBS = "--cov=src/billing"
 
 
 class TestRunner:
@@ -210,6 +210,13 @@ class TestRunner:
         env["USE_MOCK_SERVER"] = "true"
         env["MOCK_SERVER_URL"] = "http://localhost:5000/api/v1"
         env["MOCK_SERVER_PORT"] = "5000"
+        src_dir = str(self.project_root / "src")
+        existing_pythonpath = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = (
+            f"{src_dir}{os.pathsep}{existing_pythonpath}"
+            if existing_pythonpath
+            else src_dir
+        )
 
         # Start mock server
         print("Starting mock server...")

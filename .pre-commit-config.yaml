@@ -46,7 +46,7 @@ repos:
       - id: mypy
         additional_dependencies: [types-requests, types-python-dateutil]
         args: [--ignore-missing-imports, --no-strict-optional]
-        files: ^libs/
+        files: ^src/billing/
 
   # Secret detection
   - repo: https://github.com/Yelp/detect-secrets
@@ -63,14 +63,14 @@ repos:
       - id: bandit
         args: ['-c', 'pyproject.toml']
         additional_dependencies: ['bandit[toml]']
-        files: ^libs/
+        files: ^src/billing/
 
   # Docstring validation
   - repo: https://github.com/pycqa/pydocstyle
     rev: 6.3.0
     hooks:
       - id: pydocstyle
-        files: ^libs/
+        files: ^src/billing/
         args: [--convention=google]
 
   # Check for debug statements

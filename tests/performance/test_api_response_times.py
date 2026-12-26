@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import pytest
 
-from libs.http_client import BillingAPIClient
+from billing.http_client import BillingAPIClient
 
 # Check if running in parallel mode
 PARALLEL_MODE = any(arg.startswith("-n") for arg in sys.argv) or "xdist" in sys.modules

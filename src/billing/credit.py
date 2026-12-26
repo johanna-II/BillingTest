@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from enum import Enum
 from typing import Any, Self
 
-from config import url
+from billing.config import url
 
 from .constants import CreditType
 from .exceptions import APIRequestException, ValidationException

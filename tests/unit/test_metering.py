@@ -4,9 +4,9 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from libs.constants import CounterType
-from libs.exceptions import APIRequestException, ValidationException
-from libs.Metering import MeteringManager
+from billing.constants import CounterType
+from billing.exceptions import APIRequestException, ValidationException
+from billing.metering import MeteringManager
 
 
 class TestMeteringManagerUnit:
@@ -15,7 +15,7 @@ class TestMeteringManagerUnit:
     @pytest.fixture(autouse=True)
     def setup(self):
         """Set up test fixtures."""
-        with patch("libs.Metering.BillingAPIClient") as mock_client_class:
+        with patch("billing.metering.BillingAPIClient") as mock_client_class:
             self.mock_client = Mock()
             mock_client_class.return_value = self.mock_client
             self.metering = MeteringManager(month="2024-01")
@@ -126,7 +126,7 @@ class TestMeteringManagerUnit:
             assert actual_call[0][0] == "billing/admin/meters"
             assert actual_call[1]["params"] == expected_params
 
-    @patch("libs.Metering.calendar.monthrange")
+    @patch("billing.metering.calendar.monthrange")
     def test_delete_metering_different_months(self, mock_monthrange) -> None:
         """Test delete metering for different months."""
         # Test February (non-leap year)
@@ -234,7 +234,7 @@ class TestMeteringManagerUnit:
         assert meter_data["counterUnit"] == "HOURS"
         assert meter_data["counterVolume"] == "100.5"  # Should be converted to string
 
-    @patch("libs.Metering.logger")
+    @patch("billing.metering.logger")
     @pytest.mark.parametrize(
         "param_name,param_value",
         [
@@ -267,7 +267,7 @@ class TestMeteringManagerUnit:
             for call in warning_calls
         )
 
-    @patch("libs.Metering.logger")
+    @patch("billing.metering.logger")
     def test_send_iaas_metering_multiple_deprecated_params(self, mock_logger) -> None:
         """Test that multiple deprecated parameters each emit their own warning."""
         self.mock_client.post.return_value = {"status": "SUCCESS"}
@@ -294,7 +294,7 @@ class TestMeteringManagerUnit:
         # Should have at least 4 warning calls (one for each deprecated param)
         assert mock_logger.warning.call_count >= 4
 
-    @patch("libs.Metering.logger")
+    @patch("billing.metering.logger")
     def test_send_iaas_metering_unexpected_kwargs(self, mock_logger) -> None:
         """Test that unexpected kwargs trigger warning."""
         self.mock_client.post.return_value = {"status": "SUCCESS"}
@@ -319,7 +319,7 @@ class TestMeteringManagerUnit:
         assert "unknown_param" not in meter_entry
         assert "another_param" not in meter_entry
 
-    @patch("libs.Metering.logger")
+    @patch("billing.metering.logger")
     def test_send_iaas_metering_deprecated_params_ignored(self, mock_logger) -> None:
         """Test that deprecated parameters are actually ignored and don't affect functionality."""
         self.mock_client.post.return_value = {"status": "SUCCESS"}

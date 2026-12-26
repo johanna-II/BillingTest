@@ -86,7 +86,7 @@ jobs:
       - name: Start mock server
         if: github.event.inputs.environment == 'mock' || github.event.inputs.environment == '' || github.event_name == 'schedule'
         run: |
-          poetry run python start_mock_server_simple.py &
+          poetry run python -m mock_server.run_server &
           echo "MOCK_SERVER_PID=$!" >> $GITHUB_ENV
           for i in {1..30}; do
             if curl -sf http://localhost:5000/health > /dev/null 2>&1; then

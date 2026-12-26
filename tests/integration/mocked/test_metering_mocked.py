@@ -8,8 +8,8 @@ import re
 import pytest
 import responses
 
-from libs.constants import CounterType
-from libs.Metering import MeteringManager
+from billing.constants import CounterType
+from billing.metering import MeteringManager
 
 
 class TestMeteringMocked:

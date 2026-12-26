@@ -47,9 +47,12 @@ if TYPE_CHECKING:
     from _pytest.config.argparsing import Parser
     from _pytest.fixtures import SubRequest
 
-# Add project root to Python path
+# Add project root and src directory to Python path
 PROJECT_ROOT = Path(__file__).parent.parent
-sys.path.insert(0, str(PROJECT_ROOT))
+SRC_DIR = PROJECT_ROOT / "src"
+for _path in (str(PROJECT_ROOT), str(SRC_DIR)):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 
 
 # Configure logging - make it safe for parallel execution

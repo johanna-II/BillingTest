@@ -9,14 +9,14 @@ import uuid
 
 import pytest
 
-from libs import (
-    Batch,
-    Calculation,
-    Contract,
-    Credit,
+from billing import (
+    BatchManager,
+    CalculationManager,
+    ContractManager,
+    CreditManager,
     InitializeConfig,
-    Metering,
-    Payments,
+    MeteringManager,
+    PaymentManager,
 )
 
 
@@ -67,7 +67,7 @@ def test_config(env, member, month, unique_uuid):
 @pytest.fixture
 def test_metering(test_config, month):
     """Standard Metering object fixture."""
-    metering = Metering(month)
+    metering = MeteringManager(month)
     metering.appkey = test_config.appkey[0] if test_config.appkey else "TEST_APPKEY"
     return metering
 
@@ -75,47 +75,38 @@ def test_metering(test_config, month):
 @pytest.fixture
 def test_credit(test_config):
     """Standard Credit object fixture."""
-    credit = Credit()
-    credit.uuid = test_config.uuid
-    credit.campaign_id = test_config.campaign_id
-    credit.give_campaign_id = test_config.give_campaign_id
-    credit.paid_campaign_id = test_config.paid_campaign_id
+    credit = CreditManager(test_config.uuid)
 
     yield credit
 
     # Auto-cancel credits after test
     with contextlib.suppress(Exception):
-        credit.cancel_credit()
+        for campaign_id in test_config.campaign_id:
+            credit.cancel_credit(campaign_id)
 
 
 @pytest.fixture
 def test_calculation(test_config, month):
     """Standard Calculation object fixture."""
-    return Calculation(month, test_config.uuid)
+    return CalculationManager(month, test_config.uuid)
 
 
 @pytest.fixture
-def test_contract(test_config):
+def test_contract(test_config, month):
     """Standard Contract object fixture."""
-    contract = Contract()
-    contract.contractIds = test_config.contractIds
-    return contract
+    return ContractManager(month, test_config.billing_group_id)
 
 
 @pytest.fixture
-def test_batch(test_config):
+def test_batch(month):
     """Standard Batch object fixture."""
-    batch = Batch()
-    batch.uuid = test_config.uuid
-    return batch
+    return BatchManager(month)
 
 
 @pytest.fixture
-def test_payment(test_config):
+def test_payment(test_config, month):
     """Standard Payment object fixture."""
-    payment = Payments()
-    payment.uuid = test_config.uuid
-    return payment
+    return PaymentManager(month, test_config.uuid)
 
 
 @pytest.fixture

@@ -9,9 +9,9 @@ __version__ = "0.2.0"
 __author__ = "Billing Test Team"
 
 # Import main classes for easier access
-from .Adjustment import AdjustmentManager
-from .Batch import BatchManager
-from .Calculation import CalculationManager
+from .adjustment import AdjustmentManager
+from .batch import BatchManager
+from .calculation import CalculationManager
 from .constants import (
     AdjustmentTarget,
     AdjustmentType,
@@ -21,8 +21,8 @@ from .constants import (
     MemberCountry,
     PaymentStatus,
 )
-from .Contract import ContractManager
-from .Credit import CreditManager
+from .contract import ContractManager
+from .credit import CreditManager
 from .exceptions import (
     APIRequestException,
     AuthenticationException,
@@ -34,9 +34,9 @@ from .exceptions import (
     ValidationException,
 )
 from .http_client import BillingAPIClient
-from .InitializeConfig import ConfigurationManager, InitializeConfig
-from .Metering import MeteringManager
-from .Payments import PaymentManager
+from .initialize_config import ConfigurationManager, InitializeConfig
+from .metering import MeteringManager
+from .payments import PaymentManager
 
 # Define public API
 __all__ = [

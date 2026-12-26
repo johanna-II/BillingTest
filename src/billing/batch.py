@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
-from config import url
+from billing.config import url
 
 from .batch_validator import BatchValidator
 from .constants import DEFAULT_LOCALE, BatchJobCode

@@ -6,8 +6,8 @@ import uuid
 
 import pytest
 
-from libs.exceptions import APIRequestException
-from libs.http_client import BillingAPIClient, RetryConfig
+from billing.exceptions import APIRequestException
+from billing.http_client import BillingAPIClient, RetryConfig
 
 
 class TestSecurityVulnerabilities:

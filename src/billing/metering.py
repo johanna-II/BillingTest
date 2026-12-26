@@ -5,7 +5,7 @@ import logging
 from datetime import datetime
 from typing import Any
 
-from config import url
+from billing.config import url
 
 from .billing_types import MeteringData, MeteringRequest
 from .constants import CounterType

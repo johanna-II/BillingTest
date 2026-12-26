@@ -3,7 +3,7 @@
 import logging
 from typing import Any
 
-from config import url
+from billing.config import url
 
 from .exceptions import APIRequestException
 from .http_client import BillingAPIClient
