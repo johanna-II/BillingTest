@@ -1,212 +1,167 @@
 # Quick Start Guide
 
-Get started with the project and run tests in 5 minutes!
+Get the Python suite running and execute tests locally.
 
-## Fast Start (3 Steps)
+## Fast Start
 
-### Step 1: Clone & Setup
+### Step 1: Clone and setup
 
 ```bash
 git clone https://github.com/johanna-II/BillingTest.git
 cd BillingTest
 
-# Auto setup (Linux/Mac)
+# Linux/macOS
 ./scripts/setup-dev.sh
 
 # Windows
 scripts\setup-dev.bat
 ```
 
-### Step 2: Run Tests
+Or install manually:
 
 ```bash
-# Run all tests
-pytest --use-mock
-
-# Or use CLI
-python -m tests.cli run --type=all
+poetry install
+# or: pip install -r requirements.txt
 ```
 
-### Step 3: View Coverage
+Python 3.12 or later is required.
+
+### Step 2: Run tests
 
 ```bash
-# Generate and open coverage report
-python -m tests.cli coverage
+poetry run pytest tests/unit/ -v
+poetry run pytest --use-mock -q
 ```
 
-Done!
+`--use-mock` starts the Flask mock server through pytest fixtures. Without that flag, tests marked `mock_required` are skipped.
+
+### Step 3: View coverage
+
+```bash
+poetry run pytest --use-mock --cov=src/billing --cov-report=html
+```
+
+Open `htmlcov/index.html`.
 
 ---
 
-## Commonly Used Commands
+## Common Commands
 
-### Running Tests
+### Running tests
 
 ```bash
-# Unit tests (fast, 30 seconds)
-pytest tests/unit/ -v -n auto
+# Unit tests
+poetry run pytest tests/unit/ -v
 
-# Integration tests (uses Mock Server)
-pytest tests/integration/ --use-mock -v
+# Integration tests (mock server)
+poetry run pytest tests/integration/ --use-mock -v
 
-# Contract tests (API validation)
-pytest tests/contracts/ --use-mock -v
+# Contract tests
+poetry run pytest tests/contracts/ --use-mock -v
 
 # Performance tests
-pytest tests/performance/ -v
+poetry run pytest tests/performance/ --use-mock -v
 
-# All tests with coverage
-pytest --use-mock --cov=libs --cov-report=html
+# Full suite with coverage
+poetry run pytest --use-mock --cov=src/billing --cov-report=html
 ```
 
-### Mock Server
+### Mock server
 
 ```bash
-# Start mock server
-python -m mock_server.run_server
-
-# Server will run at http://localhost:5001
-# Swagger UI: http://localhost:5001/docs
+poetry run python -m mock_server.run_server
 ```
 
-### Using CLI
+- API: http://localhost:5000
+- Health: http://localhost:5000/health
+- Swagger UI: http://localhost:5000/docs
 
-```bash
-# Show help
-python -m tests.cli --help
-
-# Run specific test type
-python -m tests.cli run --type=unit
-python -m tests.cli run --type=integration
-python -m tests.cli run --type=contracts
-
-# Coverage report
-python -m tests.cli coverage
-```
+Override the port with `MOCK_SERVER_PORT`.
 
 ---
 
 ## Test Categories
 
-| Type | Command | Time | Description |
-|------|--------|------|------|
-| **Unit** | `pytest tests/unit/ -v -n auto` | ~30s | Unit tests |
-| **Integration** | `pytest tests/integration/ --use-mock -v` | ~3-5min | Mock |
-| **Contracts** | `pytest tests/contracts/ --use-mock -v` | ~2min | Contracts |
-| **Performance** | `pytest tests/performance/ -v` | ~1-2min | Performance |
-| **Property** | `pytest tests/unit/test_billing_*.py` | ~1min | Property |
+| Type | Command | Description |
+|------|---------|-------------|
+| **Unit** | `poetry run pytest tests/unit/ -v` | Isolated billing logic |
+| **Integration** | `poetry run pytest tests/integration/ --use-mock -v` | Workflows against the mock server |
+| **Contracts** | `poetry run pytest tests/contracts/ --use-mock -v` | Pact consumer tests and OpenAPI drift |
+| **Performance** | `poetry run pytest tests/performance/ --use-mock -v` | pytest-benchmark |
+| **Security** | `poetry run pytest tests/security/ --use-mock -v` | Injection and auth checks |
 
 ---
 
-## Frontend (Optional)
+## Frontend (optional)
 
 ```bash
 cd web
 npm install
 npm run dev
-# Open http://localhost:3000
+# http://localhost:3000
 ```
 
-**Features:**
-
-- Interactive billing calculator
-- Real-time calculation
-- Payment processing
-- Statement history
+The live test bench is at https://web-blue-theta-35.vercel.app. Vercel **Root Directory** is `web`. The app calls the Worker API at https://billing-api.janetheglory.workers.dev.
 
 ---
 
 ## Troubleshooting
 
-### Mock Server Connection Failed
+### Mock server connection failed
 
 ```bash
-# Check if server is running
-curl http://localhost:5001/health
-
-# Start server if not running
-python -m mock_server.run_server
+curl http://localhost:5000/health
+poetry run python -m mock_server.run_server
 ```
 
-### Test Timeout
+### Test timeout
 
 ```bash
-# Increase timeout
-pytest --use-mock --timeout=300
-
-# Or run sequentially
-pytest tests/integration/ --use-mock -n 0
+poetry run pytest --use-mock --timeout=300
+poetry run pytest tests/integration/ --use-mock -n 0
 ```
 
-### Import Errors
+### Import errors
 
 ```bash
-# Reinstall dependencies
-pip install -r requirements.txt
-
-# Or use Poetry
 poetry install
 ```
 
-### Coverage Not Generated
+Packages are installed from `src/` (`billing`, `mock_server`). pytest also adds `src` via `pythonpath` in `pyproject.toml`.
+
+### Coverage not generated
 
 ```bash
-# Generate HTML coverage report
-pytest --use-mock --cov=libs --cov-report=html
-
-# Open report
-open htmlcov/index.html  # Mac
-start htmlcov/index.html  # Windows
+poetry run pytest --use-mock --cov=src/billing --cov-report=html
 ```
 
 ---
 
-## Environment Setup
-
-### Python Version
-
-- Requires Python 3.12+
-- Use pyenv or conda for version management
-
-### Dependencies
+## Docker (optional)
 
 ```bash
-# Install all dependencies
-pip install -r requirements.txt
-
-# Or with Poetry
-poetry install
-```
-
-### Docker (Optional)
-
-```bash
-# Run tests in Docker
-docker-compose -f docker-compose.test.yml up
-
-# With observability
-docker-compose -f docker-compose.observability.yml up
+docker compose -f docker-compose.test.yml up
 ```
 
 ---
 
 ## CI/CD
 
-### GitHub Actions
+GitHub Actions workflows:
 
-- **ci.yml**: Runs on every PR/push
-- **integration-tests-service.yml**: Full integration tests
-- **scheduled-tests.yml**: Daily regression tests
-- **security.yml**: Security scans
+- **ci.yml**: unit, contract, performance, security, and integration jobs
+- **frontend-ci.yml**: Next.js lint, type-check, and build
+- **nightly-e2e.yml**: Cypress regression
+- **pr-e2e-auto.yml**: AI-generated Cypress specs from the PR diff
+- **performance-test.yml**: k6 smoke / load / stress
+- **production-smoke-tests.yml**: checks against the deployed stack
+- **security.yml**: pip-audit, bandit, secrets scan, CodeQL
 
-### Pre-commit Hooks
+Pre-commit:
 
 ```bash
-# Install hooks
-pre-commit install
-
-# Run manually
-pre-commit run --all-files
+poetry run pre-commit install
+poetry run pre-commit run --all-files
 ```
 
 ---
@@ -215,36 +170,26 @@ pre-commit run --all-files
 
 ```text
 BillingTest/
-├── libs/              # Core billing engine
-├── tests/             # All test suites
-│   ├── unit/         # Unit tests
-│   ├── integration/  # Integration tests
-│   ├── contracts/    # Contract tests
-│   ├── performance/  # Performance tests
-│   └── security/     # Security tests
-├── mock_server/       # Mock API server
-├── web/              # Next.js frontend
-└── workers/          # Cloudflare Workers API
+├── src/billing/         # Core billing engine
+├── src/mock_server/     # Mock API server
+├── tests/               # All pytest suites
+├── scripts/             # Tooling
+├── docs/                # Long-form documentation
+├── web/                 # Next.js frontend
+└── workers/billing-api/ # Cloudflare Workers API
 ```
 
 ---
 
 ## Next Steps
 
-1. Read [README.md](README.md) for full documentation
-2. Check [PORTFOLIO.md](PORTFOLIO.md) for technical deep dive
-3. Review [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for system design
-4. Explore test files to understand coverage
-
----
+1. Read [README.md](../README.md)
+2. Read [TESTING.md](TESTING.md) for layer-by-layer details
+3. Read [ARCHITECTURE.md](ARCHITECTURE.md) for system design
+4. Read [PORTFOLIO.md](PORTFOLIO.md) for the case study
 
 ## Need Help?
 
-1. **README.md** - Full guide
-2. **IMPROVEMENTS_KR.md** - Improvements & troubleshooting
-3. **GitHub Issues** - Bug reports
-4. **tests/cli.py** - CLI help: `python -m tests.cli --help`
-
----
-
-Happy Testing!
+- [README.md](../README.md)
+- [GitHub Issues](https://github.com/johanna-II/BillingTest/issues)
+- [CONTRIBUTING.md](../CONTRIBUTING.md)

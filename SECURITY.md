@@ -2,18 +2,31 @@
 
 ## Supported Versions
 
-The table below lists the versions of this project that currently receive security updates.
-Only versions 5.1.x and 4.0.x are actively supported; all earlier versions are not supported.
+This repository tracks security fixes on the default branch. The published package version is `0.1.0`.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 2.3.x   | :white_check_mark: |
-| 2.2.x   | :white_check_mark: |
-| 2.1.x   | :x:                |
-| < 2.1   | :x:                |
+| Version | Supported |
+| ------- | --------- |
+| `main` / `0.1.x` | Yes |
+| Older snapshots | No |
 
 ## Reporting a Vulnerability
 
-To report a security vulnerability, please email us at [security@example.com](mailto:security@example.com) or use the [GitHub Security Advisories](https://github.com/your-org/your-repo/security/advisories) feature.
+Please report security issues privately:
 
-We aim to acknowledge your report within 3 business days and provide a more detailed response within 7 business days. We will keep you informed of the progress and let you know when the issue has been addressed or if it is declined.
+- Open a [GitHub Security Advisory](https://github.com/johanna-II/BillingTest/security/advisories/new)
+- Or file a private report through [GitHub Issues](https://github.com/johanna-II/BillingTest/issues) if advisories are unavailable
+
+Include the affected component (`src/billing`, `src/mock_server`, `web`, or `workers/billing-api`), reproduction steps, and impact. Do not disclose the issue publicly until a fix is available.
+
+We aim to acknowledge reports within 3 business days and to share a more detailed response within 7 business days.
+
+## Automated checks
+
+The [Security Scan](https://github.com/johanna-II/BillingTest/actions/workflows/security.yml) workflow runs on `main`, on a weekly schedule, and on demand:
+
+- Bandit on `src/billing/`
+- `pip-audit` for Python dependencies
+- detect-secrets scan
+- CodeQL for Python
+
+CI also runs `tests/security/` against the mock server.

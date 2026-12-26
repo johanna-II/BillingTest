@@ -1,223 +1,95 @@
-# Cloudflare Workers - Billing API
+# Cloudflare Workers — Billing API
 
-TypeScript-based serverless billing API running on Cloudflare's edge network.
+Serverless billing API on Cloudflare Workers. The Next.js app in [`web/`](../../web) calls this Worker. It does not call the Python package in `src/billing`.
 
-## 🎯 Purpose
+**Live:** https://billing-api.janetheglory.workers.dev  
+**Health:** https://billing-api.janetheglory.workers.dev/health
 
-Standalone billing calculation API for portfolio demonstration.
+## Stack
 
-**Note:** This is an **independent implementation**, separate from the Python test suite in `/libs`. It does NOT communicate with the Python backend.
+- **Runtime:** Cloudflare Workers
+- **Framework:** [Hono](https://hono.dev/) `^5`
+- **OpenAPI helpers:** chanfana `^3`
+- **Language:** TypeScript `~6.0.3`
+- **CLI:** Wrangler v4
 
-## 🏗️ Architecture
-
-- **Runtime**: Cloudflare Workers (V8 Isolates)
-- **Framework**: [Hono](https://hono.dev/) - Fast, lightweight web framework
-- **Language**: TypeScript 5.3
-- **Deployment**: Cloudflare's global edge network
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-- Node.js 20.x or later
-- npm or pnpm
-- Cloudflare account (for deployment)
-
-### Development
+## Quick Start
 
 ```bash
-# Install dependencies
 npm install
-
-# Start local development server
 npm run dev
 # → http://localhost:8787
 
-# Deploy to Cloudflare (requires login)
 npm run deploy
-
-# View logs
 npm run tail
 ```
 
-## 📁 Project Structure
+Type-check:
+
+```bash
+npx tsc --noEmit
+```
+
+## Project Structure
 
 ```text
 workers/billing-api/
-├── src/
-│   └── index.ts          # Main API implementation
-├── package.json          # Dependencies
-├── tsconfig.json         # TypeScript config
-├── wrangler.toml         # Cloudflare config
-└── README.md             # This file
+├── src/index.ts
+├── package.json
+├── tsconfig.json
+├── wrangler.toml
+└── README.md
 ```
 
-## 🔌 API Endpoints
+## Endpoints
 
-### POST /api/billing/admin/calculate
+| Method | Path | Purpose |
+|--------|------|---------|
+| GET | `/health` | Liveness |
+| POST | `/api/billing/admin/calculate` | Calculate a statement |
+| POST | `/billing/admin/calculate` | Same handler (alias) |
+| GET | `/api/billing/payments/:month/statements` | Statement stub |
+| POST | `/api/billing/payments/:month` | Mock payment |
 
-Calculate billing statement with usage, credits, and adjustments.
+`tests/contracts/test_openapi_drift.py` checks that `web/public/openapi.yaml` matches these Worker routes.
 
-**Request:**
+### Fault injection
 
-```json
-{
-  "uuid": "user-123",
-  "billingGroupId": "bg-456",
-  "targetDate": "2024-11-06",
-  "usage": [...],
-  "credits": [...],
-  "adjustments": [...]
-}
-```
+Payment requests honor `X-Mock-Scenario`:
 
-**Response:**
+- `server-error` — HTTP 500
+- `declined` — declined payment payload
 
-```json
-{
-  "header": {
-    "isSuccessful": true,
-    "resultCode": 0,
-    "resultMessage": "SUCCESS"
-  },
-  "data": {
-    "statementId": "stmt-...",
-    "totalAmount": 162500,
-    "charge": 100000,
-    "vat": 10000,
-    ...
-  }
-}
-```
+CORS allows `Content-Type`, `uuid`, `Authorization`, and `X-Mock-Scenario`.
 
-### GET /api/billing/payments/:month/statements
-
-Get billing statements for a specific month.
-
-### POST /api/billing/payments/:month
-
-Process payment for a billing statement.
-
-## 🎨 Design Decisions
-
-### Simplified Enums (YAGNI Principle)
-
-This API intentionally uses a **simplified subset** of billing features:
-
-| Enum | Values | Rationale |
-|------|--------|-----------|
-| **CreditType** | FREE, PAID, PROMOTIONAL | Core use cases only |
-| **PaymentStatus** | SUCCESS, FAILED, PENDING | Essential states |
-| **AdjustmentType** | DISCOUNT, SURCHARGE + method/level | Compositional design |
-
-**Why simplified?**
-
-- Easier to understand and maintain
-- Covers 95% of real-world scenarios
-- Demonstrates clean architecture principles
-- Portfolio-friendly (not over-engineered)
-
-### Compositional Adjustment Design
-
-Instead of flat enums (`FIXED_DISCOUNT`, `RATE_DISCOUNT`), we use composition:
-
-```typescript
-interface AdjustmentInput {
-  type: 'DISCOUNT' | 'SURCHARGE'
-  method: 'FIXED' | 'RATE'
-  level: 'BILLING_GROUP' | 'PROJECT'
-  value: number
-}
-```
-
-**Benefits:**
-
-- More flexible (easy to add new methods/levels)
-- Better type safety
-- Clearer business logic
-- Follows modern TypeScript patterns
-
-## 🔗 Integration
-
-**Frontend:** `/web` (Next.js app) calls this API  
-**Python Backend:** Not connected - independent systems
-
-## 📦 Dependencies
-
-```json
-{
-  "hono": "^4.0.0",
-  "chanfana": "^2.0.2"
-}
-```
-
-## 🚢 Deployment
-
-### Cloudflare Workers
+### Calculate example
 
 ```bash
-# First time: Login to Cloudflare
+curl -s https://billing-api.janetheglory.workers.dev/api/billing/admin/calculate \
+  -H "Content-Type: application/json" \
+  -H "uuid: demo-user" \
+  -d "{\"targetDate\":\"2026-12-15T00:00:00.000Z\",\"billingGroupId\":\"bg-demo\",\"usage\":[{\"counterName\":\"compute.c2.c8m8\",\"counterVolume\":720,\"counterUnit\":\"HOURS\"}]}"
+```
+
+## Deployment
+
+```bash
 npx wrangler login
-
-# Deploy to production
 npm run deploy
-
-# Deploy to specific environment
-npm run deploy -- --env production
 ```
 
-### Environment Variables
+## Testing
 
-Configure in `wrangler.toml`:
+- Browser and scenario checks: [`web/`](../../web)
+- OpenAPI drift: `poetry run pytest tests/contracts/test_openapi_drift.py`
+- Production smoke: `.github/workflows/production-smoke-tests.yml`
 
-```toml
-[vars]
-ENVIRONMENT = "production"
-```
+## Resources
 
-For secrets (API keys, etc.):
+- [Cloudflare Workers](https://developers.cloudflare.com/workers/)
+- [Hono](https://hono.dev/)
+- [TypeScript](https://www.typescriptlang.org/docs/)
 
-```bash
-npx wrangler secret put SECRET_NAME
-```
+## License
 
-## 🧪 Testing
-
-Currently relies on manual testing and end-to-end tests from `/web`.
-
-**Future:** Add unit tests with Vitest
-
-## 📝 Code Style
-
-- **Formatter**: Prettier (inherited from workspace)
-- **Linter**: ESLint (TypeScript recommended rules)
-- **Type checking**: `tsc --noEmit`
-
-## 🔄 Comparison with Python Stack
-
-| Feature | Python Stack | This (TypeScript) |
-|---------|-------------|-------------------|
-| Purpose | API testing | Production demo |
-| CreditTypes | 7 types | 3 types |
-| PaymentStatus | 9 statuses | 3 statuses |
-| Adjustments | Flat enums | Compositional |
-| Complexity | Comprehensive | Minimal |
-
-Both are intentional design choices for different goals.
-
-## 🤝 Contributing
-
-1. Make changes in `src/index.ts`
-2. Test locally: `npm run dev`
-3. Check types: `npm run check` (if script exists)
-4. Deploy: `npm run deploy`
-
-## 📚 Resources
-
-- [Cloudflare Workers Docs](https://developers.cloudflare.com/workers/)
-- [Hono Documentation](https://hono.dev/)
-- [TypeScript Handbook](https://www.typescriptlang.org/docs/)
-
-## 📄 License
-
-MIT
+[MIT](../../LICENSE.md)

@@ -2,101 +2,56 @@
 
 ## Overview
 
-The Dependency Dashboard is an automated issue created and maintained by Renovate bot to provide visibility into pending dependency updates for the repository.
+Renovate opens a Dependency Dashboard issue that lists pending updates for this repository.
 
-## What is the Dependency Dashboard?
+## What the dashboard shows
 
-The Dependency Dashboard (Issue) serves as a centralized location to:
+- Pending dependency updates
+- Updates waiting for their schedule
+- Checkboxes to trigger an update immediately
 
-- View all pending dependency updates
-- Track which updates are awaiting their schedule
-- Manually trigger updates before their scheduled time
-- Monitor the overall dependency health of the project
+The dashboard issue is expected to stay open. It is not a bug report.
 
-## Understanding the Dashboard Sections
+## Current configuration
 
-### Awaiting Schedule
+Location: [`renovate.json`](../renovate.json)
 
-This section lists dependency updates that are scheduled to run at specific times based on the `renovate.json` configuration. The current configuration uses:
+Key settings:
 
-- **Weekly schedule**: Updates are grouped and created once per week
-- **Package-specific schedules** (see `renovate.json` for current details):
-  - Example: pytest packages, linting tools, OpenTelemetry, Flask
-  - Example: Frontend dependencies
+- Presets: `config:recommended`, `:dependencyDashboard`, `:semanticCommits`, `group:allNonMajor`, `schedule:weekly`
+- Timezone: `Asia/Seoul`
+- Concurrent PR limit: 2; hourly limit: 1
+- Major updates: automerge off, label `major-update`
+- Minor and patch updates: automerge off, label `minor-update`
+- Vulnerability alerts: enabled
+- TypeScript: npm updates allowed only below `6.1.0` (project pins `~6.0.3`)
+- CI and `Dockerfile.mock` stay on Python 3.12.x
+- pip upper bounds for `pytest-opentelemetry` and `openapi-spec-validator` are respected
 
-To trigger an update immediately, simply check the box next to the update in the issue.
+Grouped schedules:
 
-### Detected Dependencies
+- GitHub Actions: before 3am Monday
+- PyPI: before 3am Monday
+- npm (frontend): before 3am Tuesday
 
-This section would display all detected dependencies in the repository. It appears when:
+Dependabot configuration lives in [`.github/dependabot.yml`](../.github/dependabot.yml).
 
-- `:dependencyDashboardApproval` preset is enabled (requires manual approval for updates)
-- Renovate first scans the repository
-- There are specific dependency issues to highlight
+## Package managers
 
-**Note**: In this repository, this section is not populated because we use automatic scheduling and automerge for minor/patch updates.
+- Poetry: `pyproject.toml` / `poetry.lock`
+- pip: `requirements.txt`, `requirements-mock.txt`
+- npm: `web/package.json`, `web/cypress/mcp-server/package.json`, `workers/billing-api/package.json`
+- GitHub Actions versions in `.github/workflows/`
 
-## Current Renovate Configuration
+## Triggering an update
 
-Location: `renovate.json`
+1. Open the Dependency Dashboard issue
+2. Find the update under the schedule section
+3. Check the box
+4. Renovate opens a pull request
 
-Key features:
+## Further reading
 
-- **Dependency Dashboard**: Enabled via `:dependencyDashboard` preset
-- **Semantic Commits**: Uses conventional commit format
-- **Grouped Updates**: Non-major updates are grouped together
-- **Schedule**: Weekly updates (can be overridden per package type)
-- **Automerge**: Enabled for minor and patch updates
-- **Security Alerts**: Enabled for vulnerability detection
-
-## Package Management
-
-The repository uses multiple package managers:
-
-- **Poetry**: Python dependencies (pyproject.toml)
-- **pip**: Python requirements (requirements*.txt files)
-- **npm**: JavaScript/TypeScript dependencies (package.json in web/ and workers/billing-api/)
-- **GitHub Actions**: Workflow action versions
-
-## How Updates Work
-
-1. **Scheduled Scan**: Renovate scans the repository weekly
-2. **Update Detection**: Identifies available updates based on version constraints
-3. **PR Creation**: Creates pull requests for updates (respecting schedule and grouping rules)
-4. **Automerge**: Automatically merges minor/patch updates that pass CI
-5. **Manual Review**: Major updates require manual review and approval
-
-## Dependency Groups
-
-The configuration includes several package groups:
-
-- **pytest packages**: All pytest-related dependencies
-- **linting tools**: mypy, ruff, black
-- **OpenTelemetry packages**: All opentelemetry-* packages
-- **Flask packages**: Flask and Flask extensions
-- **frontend dependencies**: All npm packages
-
-## Triggering Updates Manually
-
-To manually trigger an update before its scheduled time:
-
-1. Navigate to the Dependency Dashboard issue
-2. Find the update in the "Awaiting Schedule" section
-3. Check the box next to the update
-4. Renovate will create the PR within minutes
-
-## No Action Required
-
-⚠️ **Important**: The Dependency Dashboard issue itself is **not a bug or problem**. It's a feature that provides visibility into dependency management.
-
-The issue will:
-
-- Update automatically as Renovate scans for updates
-- Remain persistently open to track pending updates
-- Display current status of scheduled and awaiting dependency updates
-
-## Further Reading
-
-- [Renovate Dependency Dashboard Documentation](https://docs.renovatebot.com/key-concepts/dashboard/)
-- [Renovate Configuration Options](https://docs.renovatebot.com/configuration-options/)
-- [Repository's renovate.json](../renovate.json)
+- [Renovate Dependency Dashboard](https://docs.renovatebot.com/key-concepts/dashboard/)
+- [Renovate configuration options](https://docs.renovatebot.com/configuration-options/)
+- [Repository renovate.json](../renovate.json)
