@@ -130,7 +130,7 @@ The Worker used by the UI is at https://billing-api.janetheglory.workers.dev. Lo
 
 ## Coverage
 
-`pyproject.toml` sets `--cov=src/billing` and `fail_under = 80`.
+`pyproject.toml` measures coverage for `src/billing`. The CI coverage-check job requires at least 80%.
 
 ```bash
 poetry run pytest tests/unit/ --cov=src/billing --cov-report=html

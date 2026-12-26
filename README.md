@@ -197,7 +197,7 @@ Without `--use-mock`, tests marked `mock_required` are skipped. See [docs/TESTIN
 
 | Gate | Enforcement |
 |------|-------------|
-| **Coverage** | pytest-cov fail-under 80%; uploaded to Codecov from CI |
+| **Coverage** | Combined CI coverage report requires ≥ 80%; uploaded to Codecov |
 | **Spec drift** | `tests/contracts/test_openapi_drift.py` fails if `web/public/openapi.yaml` and the Worker routes diverge |
 | **Security** | pip-audit, bandit, secrets scan in `security.yml` |
 | **Types / lint** | mypy, ruff; ESLint and the `next build` type-check in `frontend-ci.yml` |
