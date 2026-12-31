@@ -877,14 +877,14 @@ flask = ">=3.0"
 
 [[package]]
 name = "flask-cors"
-version = "6.0.5"
+version = "6.1.0"
 description = "A Flask extension simplifying CORS support"
 optional = false
 python-versions = "<4.0,>=3.9"
 groups = ["test"]
 files = [
-    {file = "flask_cors-6.0.5-py3-none-any.whl", hash = "sha256:68fcf75693e961f3af26683b23c4b9a8fb6b64de17d20d0c37b95e8de7ab2ed8"},
-    {file = "flask_cors-6.0.5.tar.gz", hash = "sha256:30c5031552cd59f620ac0c8211dac45b345d3b2df310e7721879e4f46ef9c601"},
+    {file = "flask_cors-6.1.0-py3-none-any.whl", hash = "sha256:0967ba9c89df15b8788867f94440a0b21638e3b032fa53514e6639c8a5b2d04f"},
+    {file = "flask_cors-6.1.0.tar.gz", hash = "sha256:ee82b4c1578274ab82f63c26dbf0235165514128f8a61bd4da79ecf79c618e06"},
 ]
 
 [package.dependencies]
@@ -2987,14 +2987,14 @@ python-discovery = ">=1.9.2"
 
 [[package]]
 name = "vulture"
-version = "2.16"
+version = "2.17"
 description = "Find dead code"
 optional = false
-python-versions = ">=3.9"
+python-versions = ">=3.11"
 groups = ["dev"]
 files = [
-    {file = "vulture-2.16-py3-none-any.whl", hash = "sha256:6e0f1c312cef1c87856957e5c2ca9608834a7c794c2180477f30bf0e4cc58eee"},
-    {file = "vulture-2.16.tar.gz", hash = "sha256:f8d9f6e2af03011664a3c6c240c9765b3f392917d3135fddca6d6a68d359f717"},
+    {file = "vulture-2.17-py3-none-any.whl", hash = "sha256:46e17380ff394ab343fe052a8740a8996725860aae8a48ec0619c8bcf00e3395"},
+    {file = "vulture-2.17.tar.gz", hash = "sha256:b4356e4971ee408a90dfb201cdc7d37b2147d44df81812bf87bd09f68d626864"},
 ]
 
 [[package]]
