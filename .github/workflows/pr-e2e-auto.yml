@@ -160,7 +160,7 @@ jobs:
           done
 
       - name: 🎭 Run new E2E tests
-        uses: cypress-io/github-action@4b13f6349a3b2dc41d21b58e1bee65f0ddd8248d
+        uses: cypress-io/github-action@62b30648f46f4cdf4d04c05e465ac952915865a9
         with:
           working-directory: web
           install: false
@@ -355,7 +355,7 @@ jobs:
           done
 
       - name: 🎭 Run ALL E2E tests (Regression)
-        uses: cypress-io/github-action@4b13f6349a3b2dc41d21b58e1bee65f0ddd8248d
+        uses: cypress-io/github-action@62b30648f46f4cdf4d04c05e465ac952915865a9
         with:
           working-directory: web
           install: false
